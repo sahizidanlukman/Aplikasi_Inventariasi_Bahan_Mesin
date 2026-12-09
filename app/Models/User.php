@@ -2,31 +2,93 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Notifiable;
+
+    protected $table = 'user';
+    protected $primaryKey = 'id_user';
+    public $incrementing = false;
+    protected $keyType = 'string';
+    public $timestamps = false;
+
+    protected $fillable = [
+        'id_user',
+        'username',
+        'password_hash',
+        'nama',
+        'email',
+        'role',
+    ];
+
+    protected $hidden = [
+        'password_hash',
+    ];
 
     /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
+     * Override kolom password agar Auth::attempt() memakai `password_hash` sesuai PDM.
      */
-    protected function casts(): array
+    public function getAuthPassword(): string
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return (string) $this->password_hash;
+    }
+
+    public function dosen(): HasOne
+    {
+        return $this->hasOne(Dosen::class, 'id_user', 'id_user');
+    }
+
+    public function plp(): HasOne
+    {
+        return $this->hasOne(Plp::class, 'id_user', 'id_user');
+    }
+
+    public function teknisi(): HasOne
+    {
+        return $this->hasOne(Teknisi::class, 'id_user', 'id_user');
+    }
+
+    public function mahasiswa(): HasOne
+    {
+        return $this->hasOne(Mahasiswa::class, 'id_user', 'id_user');
+    }
+
+    /**
+     * Normalisasi key jabatan dosen: 'biasa' | 'kalab' | 'kajur' | ''
+     */
+    public function jabatanKey(): string
+    {
+        if ($this->role !== 'dosen') {
+            return '';
+        }
+
+        $dosen = $this->dosen;
+        if (! $dosen) {
+            return 'biasa';
+        }
+
+        if ($dosen->id_jabatan === 'JAB-02' || $dosen->kalab()->exists()) {
+            return 'kalab';
+        }
+
+        if ($dosen->id_jabatan === 'JAB-03') {
+            return 'kajur';
+        }
+
+        return 'biasa';
+    }
+
+    public function isKalab(): bool
+    {
+        return $this->jabatanKey() === 'kalab';
+    }
+
+    public function isKajur(): bool
+    {
+        return $this->jabatanKey() === 'kajur';
     }
 }
