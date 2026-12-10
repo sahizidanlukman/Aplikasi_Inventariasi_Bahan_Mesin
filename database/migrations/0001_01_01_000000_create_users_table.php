@@ -6,11 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     * Catatan: Tabel akun utama memakai tabel `user` sesuai PDM SIMBA MESIN.
-     * `sessions.user_id` disesuaikan ke VARCHAR(30) agar kompatibel dengan `user.id_user`.
-     */
+    
     public function up(): void
     {
         Schema::create('password_reset_tokens', function (Blueprint $table) {

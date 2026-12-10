@@ -13,10 +13,8 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    /**
-     * Menampilkan halaman form login.
-     * Jika user sudah login, langsung arahkan ke dashboard sesuai rolenya.
-     */
+    
+     // Menampilkan halaman form Login //
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
@@ -26,9 +24,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    /**
-     * Memproses login (username / email / NIM / NIP + password).
-     */
+    //Memproses login (username / email / NIM / NIP + password) //
     public function login(Request $request): RedirectResponse
     {
         // 1. Validasi input wajib diisi
@@ -42,7 +38,7 @@ class AuthController extends Controller
 
         $identitas = trim($validated['username']);
 
-        // 2. Cari user berdasarkan username, email, NIM, atau NIP di tabel PDM
+        // 2. Cari user berdasarkan username, email, NIM, atau NIP //
         $user = User::with(['dosen.jabatan', 'dosen.kalab', 'plp', 'teknisi', 'mahasiswa'])
             ->where('username', $identitas)
             ->orWhere('email', $identitas)
@@ -52,14 +48,14 @@ class AuthController extends Controller
             ->orWhereHas('teknisi', fn ($q) => $q->where('nip', $identitas))
             ->first();
 
-        // 3. Cek apakah user ada dan password cocok dengan kolom `password_hash`
+        // 3. Cek apakah user ada dan password cocok dengan `password_hash`
         if (! $user || ! Hash::check($validated['password'], $user->password_hash)) {
             return back()
                 ->withInput($request->only('username'))
                 ->withErrors(['username' => 'Username / Email / NIM / NIP atau password salah.']);
         }
 
-        // 4. Cek apakah route tujuan role sudah tersedia (Teknisi & Mahasiswa di Fase 2)
+        // 4. Cek apakah route tujuan role sudah tersedia
         $targetRoute = $this->homeRouteFor($user);
         if (! Route::has($targetRoute)) {
             return back()
@@ -77,9 +73,7 @@ class AuthController extends Controller
             ->with('ok', "Selamat datang, {$user->nama}!");
     }
 
-    /**
-     * Memproses logout dan membersihkan session.
-     */
+    // Memproses logout dan membersihkan session //
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
@@ -89,9 +83,7 @@ class AuthController extends Controller
         return redirect()->route('login');
     }
 
-    /**
-     * Menentukan route halaman awal berdasarkan role & jabatan dosen.
-     */
+    // Menentukan route halaman awal berdasarkan role & jabatan dosen //
     public function homeRouteFor(User $user): string
     {
         return match ($user->role) {
