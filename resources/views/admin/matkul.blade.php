@@ -1,0 +1,125 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="grid2">
+        {{-- FORM 1: TAMBAH MATA KULIAH BARU --}}
+        <div class="box form">
+            <h3>Tambah Master Mata Kuliah</h3>
+            <form method="post" action="{{ route('admin.matkul.store') }}">
+                @csrf
+                <div class="grid2">
+                    <div>
+                        <label for="mk_kode">Kode Mata Kuliah *</label>
+                        <input id="mk_kode" name="kode" value="{{ old('kode') }}" maxlength="20" placeholder="mis. MK-04" required>
+                    </div>
+                    <div>
+                        <label for="mk_smt">Semester *</label>
+                        <input id="mk_smt" name="semester" type="number" min="1" max="8" value="{{ old('semester', 3) }}" required>
+                    </div>
+                </div>
+
+                <label for="mk_nama">Nama Mata Kuliah *</label>
+                <input id="mk_nama" name="nama" value="{{ old('nama') }}" placeholder="mis. Praktik CNC Dasar" required>
+
+                <div class="grid2">
+                    <div>
+                        <label for="mk_prodi">Program Studi *</label>
+                        <input id="mk_prodi" name="prodi" value="{{ old('prodi', 'D3 Teknik Mesin') }}" required>
+                    </div>
+                    <div>
+                        <label for="mk_jobsheet">Jobsheet / Modul Praktikum</label>
+                        <input id="mk_jobsheet" name="jobsheet" value="{{ old('jobsheet') }}" placeholder="mis. Pemrograman G-Code">
+                    </div>
+                </div>
+
+                <label>Dosen Pengampu (Opsional, bisa lebih dari 1)</label>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
+                    @foreach($dosens as $dsn)
+                        <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:var(--ink)">
+                            <input type="checkbox" name="dosen_nips[]" value="{{ $dsn->nip }}" style="width:16px;height:16px;margin:0">
+                            <span>{{ $dsn->user?->nama }} <small class="muted">({{ $dsn->nip }})</small></span>
+                        </label>
+                    @endforeach
+                </div>
+
+                <button class="btn" type="submit">+ Tambah Mata Kuliah</button>
+            </form>
+        </div>
+
+        {{-- FORM 2: ATUR DOSEN PENGAMPU (TABEL PIVOT dosen_matkul) --}}
+        <div class="box form">
+            <h3>Atur Dosen Pengampu Mata Kuliah</h3>
+            <p class="muted" style="font-size:12.5px;margin:0 0 12px">
+                Pilih mata kuliah lalu centang dosen yang mengampunya. Mata kuliah yang dipilih akan otomatis muncul saat dosen tersebut mengajukan kebutuhan bahan.
+            </p>
+            <form method="post" action="{{ route('admin.matkul.sync') }}">
+                @csrf
+                <label for="sync_mk">Pilih Mata Kuliah *</label>
+                <select id="sync_mk" name="kode_matkul" required>
+                    @foreach($matkuls as $mk)
+                        <option value="{{ $mk->kode }}">{{ $mk->kode }} — {{ $mk->nama }} ({{ $mk->prodi }})</option>
+                    @endforeach
+                </select>
+
+                <label>Centang Dosen Pengampu *</label>
+                <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
+                    @foreach($dosens as $dsn)
+                        <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:var(--ink)">
+                            <input type="checkbox" name="dosen_nips[]" value="{{ $dsn->nip }}" style="width:16px;height:16px;margin:0">
+                            <span>{{ $dsn->user?->nama }} — <small class="muted">{{ $dsn->jabatan?->nama_jabatan }}</small></span>
+                        </label>
+                    @endforeach
+                </div>
+
+                <button class="btn" type="submit">Simpan Pemetaan Pengampu</button>
+            </form>
+        </div>
+    </div>
+
+    {{-- TABEL DAFTAR MATA KULIAH --}}
+    <div class="box">
+        <h3>Daftar Master Mata Kuliah ({{ $matkuls->count() }} Matkul)</h3>
+        <div class="tablewrap">
+            <table>
+                <tr>
+                    <th>Kode</th>
+                    <th>Nama Mata Kuliah &amp; Jobsheet</th>
+                    <th>Prodi &amp; Semester</th>
+                    <th>Lab</th>
+                    <th>Dosen Pengampu</th>
+                    <th>Aksi</th>
+                </tr>
+                @forelse($matkuls as $mk)
+                    <tr>
+                        <td><strong>{{ $mk->kode }}</strong></td>
+                        <td>
+                            <strong>{{ $mk->nama }}</strong>
+                            @if($mk->jobsheet)
+                                <br><small class="muted">Jobsheet: {{ $mk->jobsheet }}</small>
+                            @endif
+                        </td>
+                        <td>{{ $mk->prodi }}<br><small class="muted">Semester {{ $mk->semester }}</small></td>
+                        <td><span class="chip ok">{{ $mk->lab }}</span></td>
+                        <td>
+                            @forelse($mk->dosens as $dsn)
+                                <span class="chip ok" style="margin:2px 2px 2px 0">{{ $dsn->user?->nama ?? $dsn->nip }}</span>
+                            @empty
+                                <span class="muted">Belum diatur</span>
+                            @endforelse
+                        </td>
+                        <td>
+                            <form method="post" action="{{ route('admin.matkul.destroy', $mk->kode) }}"
+                                  onsubmit="return confirm('Hapus mata kuliah {{ $mk->nama }}?')">
+                                @csrf
+                                @method('DELETE')
+                                <button class="btn sec" type="submit" style="padding:6px 12px;font-size:12px">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="muted">Belum ada data mata kuliah.</td></tr>
+                @endforelse
+            </table>
+        </div>
+    </div>
+@endsection

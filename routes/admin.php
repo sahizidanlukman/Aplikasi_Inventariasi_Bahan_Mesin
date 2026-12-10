@@ -11,21 +11,19 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
 
+    // Kelola Pengguna & Mutasi Jabatan
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
     Route::post('/users/mutasi', [AdminController::class, 'mutasiJabatan'])->name('users.mutasi');
 
-    Route::get('/matkul', fn () => view('placeholder', [
-        'title' => 'Master Mata Kuliah & Dosen Pengampu',
-        'activeKey' => 'admin_matkul',
-        'roleKey' => 'admin',
-        'owner' => 'Orang 1 — fitur/zidan-admin',
-    ]))->name('matkul');
+    // Master Mata Kuliah & Dosen Pengampu
+    Route::get('/matkul', [AdminController::class, 'matkul'])->name('matkul');
+    Route::post('/matkul', [AdminController::class, 'storeMatkul'])->name('matkul.store');
+    Route::post('/matkul/sync-dosen', [AdminController::class, 'syncDosenMatkul'])->name('matkul.sync');
+    Route::delete('/matkul/{kode}', [AdminController::class, 'destroyMatkul'])->name('matkul.destroy');
 
-    Route::get('/kategori', fn () => view('placeholder', [
-        'title' => 'Master Kategori Barang',
-        'activeKey' => 'admin_kategori',
-        'roleKey' => 'admin',
-        'owner' => 'Orang 1 — fitur/zidan-admin',
-    ]))->name('kategori');
+    // Master Kategori Barang
+    Route::get('/kategori', [AdminController::class, 'kategori'])->name('kategori');
+    Route::post('/kategori', [AdminController::class, 'storeKategori'])->name('kategori.store');
+    Route::delete('/kategori/{kode}', [AdminController::class, 'destroyKategori'])->name('kategori.destroy');
 });

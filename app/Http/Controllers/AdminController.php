@@ -204,7 +204,161 @@ class AdminController extends Controller
             ->route('admin.users')
             ->with('ok', "Jabatan {$dosen->user->nama} berhasil dimutasi menjadi {$jabatanBaru->nama_jabatan}.");
     }
+    /**
+     * Halaman Master Mata Kuliah & Pemetaan Dosen Pengampu (`master_matkul` + `dosen_matkul`).
+     */
+    public function matkul(): View
+    {
+        $matkuls = MasterMatkul::with('dosens.user')
+            ->orderBy('kode')
+            ->get();
 
+        $dosens = Dosen::with(['user', 'jabatan'])
+            ->orderBy('nip')
+            ->get();
+
+        return view('admin.matkul', [
+            'title' => 'Master Mata Kuliah & Dosen Pengampu',
+            'activeKey' => 'admin_matkul',
+            'matkuls' => $matkuls,
+            'dosens' => $dosens,
+        ]);
+    }
+
+    /**
+     * Tambah mata kuliah baru + opsional langsung assign dosen pengampu.
+     */
+    public function storeMatkul(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kode' => ['required', 'string', 'max:20', 'unique:master_matkul,kode'],
+            'nama' => ['required', 'string', 'max:150'],
+            'prodi' => ['required', 'string', 'max:100'],
+            'semester' => ['required', 'integer', 'min:1', 'max:8'],
+            'jobsheet' => ['nullable', 'string', 'max:255'],
+            'dosen_nips' => ['nullable', 'array'],
+            'dosen_nips.*' => ['exists:dosen,nip'],
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $matkul = MasterMatkul::create([
+                'kode' => strtoupper(trim($data['kode'])),
+                'nama' => trim($data['nama']),
+                'prodi' => trim($data['prodi']),
+                'semester' => (int) $data['semester'],
+                'lab' => UiHelper::DEFAULT_LAB,
+                'jobsheet' => $data['jobsheet'] ? trim($data['jobsheet']) : null,
+            ]);
+
+            if (! empty($data['dosen_nips'])) {
+                $matkul->dosens()->sync($data['dosen_nips']);
+            }
+        });
+
+        return redirect()
+            ->route('admin.matkul')
+            ->with('ok', "Mata kuliah {$data['nama']} ({$data['kode']}) berhasil ditambahkan.");
+    }
+
+    /**
+     * Atur / perbarui daftar dosen pengampu pada satu mata kuliah (tabel pivot `dosen_matkul`).
+     */
+    public function syncDosenMatkul(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kode_matkul' => ['required', 'exists:master_matkul,kode'],
+            'dosen_nips' => ['nullable', 'array'],
+            'dosen_nips.*' => ['exists:dosen,nip'],
+        ]);
+
+        $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
+        $matkul->dosens()->sync($data['dosen_nips'] ?? []);
+
+        return redirect()
+            ->route('admin.matkul')
+            ->with('ok', "Daftar dosen pengampu untuk {$matkul->nama} berhasil diperbarui.");
+    }
+
+    /**
+     * Hapus mata kuliah (dicek dulu agar tidak melanggar FK `pengajuan_dosen`).
+     */
+    public function destroyMatkul(string $kode): RedirectResponse
+    {
+        $matkul = MasterMatkul::findOrFail($kode);
+
+        if ($matkul->pengajuanDosens()->exists()) {
+            return redirect()
+                ->route('admin.matkul')
+                ->with('bad', "Mata kuliah {$matkul->nama} tidak dapat dihapus karena sudah dipakai pada data pengajuan dosen.");
+        }
+
+        DB::transaction(function () use ($matkul) {
+            $matkul->dosens()->detach();
+            $matkul->delete();
+        });
+
+        return redirect()
+            ->route('admin.matkul')
+            ->with('ok', "Mata kuliah {$matkul->nama} berhasil dihapus.");
+    }
+
+    /**
+     * Halaman Master Kategori Barang (`kategori_barang`).
+     */
+    public function kategori(): View
+    {
+        $kategoris = KategoriBarang::withCount('barangs')
+            ->orderBy('kode_kategori')
+            ->get();
+
+        return view('admin.kategori', [
+            'title' => 'Master Kategori Barang',
+            'activeKey' => 'admin_kategori',
+            'kategoris' => $kategoris,
+        ]);
+    }
+
+    /**
+     * Tambah kategori barang baru.
+     */
+    public function storeKategori(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kode_kategori' => ['required', 'string', 'max:10', 'unique:kategori_barang,kode_kategori'],
+            'nama_kategori' => ['required', 'string', 'max:100'],
+            'deskripsi' => ['nullable', 'string'],
+        ]);
+
+        KategoriBarang::create([
+            'kode_kategori' => strtoupper(trim($data['kode_kategori'])),
+            'nama_kategori' => trim($data['nama_kategori']),
+            'deskripsi' => $data['deskripsi'] ? trim($data['deskripsi']) : null,
+        ]);
+
+        return redirect()
+            ->route('admin.kategori')
+            ->with('ok', "Kategori {$data['nama_kategori']} berhasil ditambahkan.");
+    }
+
+    /**
+     * Hapus kategori barang (dicek dulu agar tidak melanggar FK `barang`).
+     */
+    public function destroyKategori(string $kode): RedirectResponse
+    {
+        $kategori = KategoriBarang::findOrFail($kode);
+
+        if ($kategori->barangs()->exists()) {
+            return redirect()
+                ->route('admin.kategori')
+                ->with('bad', "Kategori {$kategori->nama_kategori} tidak dapat dihapus karena masih digunakan oleh data barang.");
+        }
+
+        $kategori->delete();
+
+        return redirect()
+            ->route('admin.kategori')
+            ->with('ok', "Kategori {$kategori->nama_kategori} berhasil dihapus.");
+    }
     /**
      * Membuat ID user otomatis berformat USR-001, USR-002, dst.
      */

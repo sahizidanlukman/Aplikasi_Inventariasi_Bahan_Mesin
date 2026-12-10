@@ -27,7 +27,7 @@
     <div class="box">
         <h3>Daftar Dosen &amp; Pejabat Struktural Aktif</h3>
         <p class="muted" style="font-size:13px;margin:0 0 12px">
-            Kepala Lab (Kalab) dan Ketua Jurusan (Kajur) tergabung dalam role <strong>Dosen</strong> dengan hak akses menu dinamis mengikuti atribut <code>id_jabatan</code>.
+            Daftar seluruh dosen beserta jabatan aktifnya saat ini. Menu dan hak akses setiap dosen akan menyesuaikan secara otomatis dengan jabatan yang diemban.
         </p>
         <div class="tablewrap">
             <table>
