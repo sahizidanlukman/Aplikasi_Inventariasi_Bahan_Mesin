@@ -1,16 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 
-/*
-|--------------------------------------------------------------------------
-| Routes Auth & Administrator — Branch: fitur/auth-admin (Orang 1)
-|--------------------------------------------------------------------------
-| Ganti closure placeholder di bawah dengan AuthController & AdminController.
-*/
 
-Route::get('/login', fn () => view('auth.login'))->name('login');
-Route::post('/logout', fn () => redirect()->route('login'))->name('logout');
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', fn () => view('placeholder', [
