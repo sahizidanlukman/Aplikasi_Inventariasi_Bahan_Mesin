@@ -5,16 +5,23 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Plp\PerbaruiBarangRequest;
 use App\Http\Requests\Plp\PerbaruiMinimumStokRequest;
 use App\Http\Requests\Plp\SimpanBarangRequest;
+use App\Http\Requests\Plp\KeputusanPengajuanDosenRequest;
+use App\Http\Requests\Plp\AjukanPengadaanRequest;
 use App\Models\Barang;
 use App\Services\LayananInventarisPlp;
+use App\Services\LayananTinjauPengajuanDosen;
+use App\Services\LayananPengajuanPengadaan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use DomainException;
 
 class PlpController extends Controller
 {
     public function __construct(
-        private readonly LayananInventarisPlp $layananInventaris
+        private readonly LayananInventarisPlp $layananInventaris,
+        private readonly LayananTinjauPengajuanDosen $layananTinjau,
+        private readonly LayananPengajuanPengadaan $layananPengadaan
     ) {}
 
     // Menampilkan ringkasan utama Dashboard PLP.
@@ -150,6 +157,91 @@ class PlpController extends Controller
             'barangBelumSelaras' => $dataLokasi['barang_belum_selaras'],
             'statistik' => $dataLokasi['statistik'],
         ]));
+    }
+
+    public function tinjau(Request $request): View
+    {
+        $status = (string) $request->query('status', 'menunggu');
+        $data = $this->layananTinjau->ambilDaftar($status);
+
+        return view('plp.tinjau', $this->gabungkanDataTampilan([
+            'title' => 'Tinjau Pengajuan Dosen',
+            'activeKey' => 'plp_tinjau',
+            'status' => $status,
+            'daftarPengajuan' => $data['daftar'],
+            'statistik' => $data['statistik'],
+        ]));
+    }
+
+    public function terimaPengajuan(KeputusanPengajuanDosenRequest $request, string $idPengajuan): RedirectResponse
+    {
+        try {
+            $this->layananTinjau->terima(
+                $idPengajuan,
+                $request->user()->plp->nip,
+                $request->validated('catatan'),
+                $request->validated('minimum') ?? [],
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
+                ->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
+            ->with('ok', "Pengajuan {$idPengajuan} diterima.");
+    }
+
+    public function tolakPengajuan(KeputusanPengajuanDosenRequest $request, string $idPengajuan): RedirectResponse
+    {
+        try {
+            $this->layananTinjau->tolak(
+                $idPengajuan,
+                $request->user()->plp->nip,
+                $request->validated('alasan_ditolak'),
+                $request->validated('catatan'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
+                ->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
+            ->with('ok', "Pengajuan {$idPengajuan} ditolak.");
+    }
+    
+    public function pengajuan(): View
+    {
+        $kandidat = $this->layananPengadaan->ambilKandidat();
+
+        return view('plp.pengajuan', $this->gabungkanDataTampilan([
+            'title' => 'Pengajuan Pengadaan 2 Semester',
+            'activeKey' => 'plp_pengajuan',
+            'kandidat' => $kandidat,
+            'riwayat' => $this->layananPengadaan->ambilRiwayat(),
+            'statistik' => $this->layananPengadaan->ambilStatistik($kandidat->count()),
+            'toleransiAwal' => LayananPengajuanPengadaan::TOLERANSI_AWAL,
+        ]));
+    }
+
+    public function ajukanPengadaan(AjukanPengadaanRequest $request): RedirectResponse
+    {
+        try {
+            $pengajuanPlp = $this->layananPengadaan->ajukan(
+                $request->validated('kode_barang'),
+                (float) $request->validated('toleransi'),
+                (int) $request->validated('minimum_baru'),
+                $request->validated('catatan'),
+                $request->user()->plp->nip,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pengajuan')
+            ->with('ok', "Pengajuan {$pengajuanPlp->id_pengajuan_plp} (pesan {$pengajuanPlp->pesan}) dikirim ke Kalab.");
     }
 
     /**

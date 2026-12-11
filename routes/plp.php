@@ -26,14 +26,11 @@ Route::middleware(['auth', 'role:plp'])
         Route::post('/tinjau/{idPengajuan}/terima', [PlpController::class, 'terimaPengajuan'])->name('tinjau.terima');
         Route::post('/tinjau/{idPengajuan}/tolak', [PlpController::class, 'tolakPengajuan'])->name('tinjau.tolak');
 
-        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
-        Route::get('/pengajuan', fn () => view('placeholder', [
-            'title' => 'Pengajuan Pengadaan 2 Semester (ke Kalab)',
-            'activeKey' => 'plp_pengajuan',
-            'roleKey' => 'plp',
-            'owner' => 'Orang 3 — fitur/plp',
-        ]))->name('pengajuan');
+        // Tugas 3: Pengajuan Pengadaan 2 Semester ke Kalab
+        Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');
+        Route::post('/pengajuan', [PlpController::class, 'ajukanPengadaan'])->name('pengajuan.simpan');
 
+        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
         Route::get('/pembelian', fn () => view('placeholder', [
             'title' => 'Pembelian & Distribusi Pengadaan',
             'activeKey' => 'plp_pembelian',
