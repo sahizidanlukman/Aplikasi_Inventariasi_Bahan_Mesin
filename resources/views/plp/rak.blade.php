@@ -1,0 +1,363 @@
+@extends('layouts.app')
+
+@section('header_cta')
+    <a href="{{ route('plp.stok') }}" class="btn sec head-cta">Lihat Daftar Stok</a>
+@endsection
+
+@push('styles')
+<style>
+    .area-panel {
+        background: #FFFFFF;
+        border: 1px solid var(--theme-border);
+        border-radius: 16px;
+        padding: 20px 22px;
+        margin-bottom: 20px;
+    }
+    .area-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--theme-border);
+        margin-bottom: 14px;
+    }
+    .lemari-blok {
+        background: #F9FBFA;
+        border: 1px solid var(--theme-border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+    }
+    .lemari-blok:last-child {
+        margin-bottom: 0;
+    }
+    .lemari-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+</style>
+@endpush
+
+@section('content')
+    <p class="sum">
+        Tampilan hierarki penyimpanan laboratorium dari <strong>Area &rarr; Lemari &rarr; Rak</strong> beserta rincian penempatan bahan pada
+        <code>penempatan_rak</code>, <code>penempatan_lemari</code>, dan <code>penempatan_area</code>.
+    </p>
+
+    <div class="cards">
+        <div>
+            <span>Total Area</span>
+            <strong>{{ $statistik['total_area'] }}</strong>
+        </div>
+        <div>
+            <span>Total Lemari</span>
+            <strong>{{ $statistik['total_lemari'] }}</strong>
+        </div>
+        <div>
+            <span>Total Rak</span>
+            <strong>{{ $statistik['total_rak'] }}</strong>
+        </div>
+        <div>
+            <span>Unit Ditempatkan</span>
+            <strong>{{ $statistik['total_unit_tertempat'] }}</strong>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <a href="{{ route('plp.rak', array_merge(request()->query(), ['tab' => 'hierarki'])) }}"
+           class="{{ $filter['tab'] !== 'rekap' ? 'on' : '' }}">
+            Hierarki Area &rarr; Lemari &rarr; Rak
+            <span class="badge">{{ $statistik['total_rak'] }}</span>
+        </a>
+        <a href="{{ route('plp.rak', array_merge(request()->query(), ['tab' => 'rekap'])) }}"
+           class="{{ $filter['tab'] === 'rekap' ? 'on' : '' }}">
+            Rekap Penempatan Area &amp; Lemari
+            <span class="badge">{{ $penempatanAreaSemua->count() + $penempatanLemariSemua->count() }}</span>
+        </a>
+    </div>
+
+    @if ($filter['tab'] !== 'rekap')
+        <form method="get" action="{{ route('plp.rak') }}" class="filter">
+            <input type="hidden" name="tab" value="hierarki">
+            <div>
+                <label for="lokasiArea">Filter Area</label>
+                <select id="lokasiArea" name="area">
+                    <option value="">Semua Area</option>
+                    @foreach ($daftarAreaOpsi as $opsiArea)
+                        <option value="{{ $opsiArea->id_area }}" @selected($filter['area'] === $opsiArea->id_area)>
+                            {{ $opsiArea->id_area }} &mdash; {{ $opsiArea->nama_area }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="lokasiLemari">Filter Lemari</label>
+                <select id="lokasiLemari" name="lemari">
+                    <option value="">Semua Lemari</option>
+                    @foreach ($daftarLemariOpsi as $opsiLemari)
+                        <option value="{{ $opsiLemari->nomor_lemari }}" @selected($filter['lemari'] === $opsiLemari->nomor_lemari)>
+                            {{ $opsiLemari->nomor_lemari }} &mdash; {{ $opsiLemari->nama_lemari }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="lokasiCari">Cari Lokasi atau Bahan</label>
+                <input id="lokasiCari" type="text" name="cari" value="{{ $filter['cari'] }}"
+                       placeholder="Nama area, nomor rak, atau kode/nama bahan...">
+            </div>
+            <div style="flex:0 0 auto;display:flex;gap:8px;align-items:center">
+                <button type="submit" class="btn">Terapkan</button>
+                <a href="{{ route('plp.rak') }}" class="reset">Reset</a>
+            </div>
+        </form>
+
+        @if ($hierarkiArea->isEmpty())
+            <div class="empty">
+                Tidak ada lokasi atau penempatan barang yang cocok dengan filter pencarian.
+            </div>
+        @else
+            @foreach ($hierarkiArea as $area)
+                <section class="area-panel">
+                    <div class="area-header">
+                        <div>
+                            <h2 style="margin:0">{{ $area['nama_area'] }}</h2>
+                            <small class="muted">
+                                ID Area: <strong>{{ $area['id_area'] }}</strong> &middot;
+                                {{ $area['jumlah_lemari'] }} lemari &middot;
+                                {{ $area['jumlah_rak'] }} rak
+                            </small>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                            <span class="chip ok">Total di Rak: {{ $area['total_unit_rak'] }} unit</span>
+                            @if ($area['penempatan_area']->isNotEmpty())
+                                <span class="chip ok">
+                                    Tabel penempatan_area: {{ $area['penempatan_area']->sum('jumlah_di_area') }} unit
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if ($area['daftar_lemari']->isEmpty())
+                        <p class="muted" style="margin:0">Belum ada lemari terdaftar di area ini.</p>
+                    @else
+                        @foreach ($area['daftar_lemari'] as $lemari)
+                            <div class="lemari-blok">
+                                <div class="lemari-header">
+                                    <div>
+                                        <strong style="font-size:15.5px">{{ $lemari['nama_lemari'] }}</strong>
+                                        <small class="muted">({{ $lemari['nomor_lemari'] }})</small>
+                                    </div>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                        <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
+                                        <span class="chip ok">{{ $lemari['total_unit_rak'] }} / {{ $lemari['total_kapasitas'] }} kapasitas</span>
+                                    </div>
+                                </div>
+
+                                @if ($lemari['penempatan_lemari']->isNotEmpty())
+                                    <div style="margin-bottom:10px;font-size:12.5px">
+                                        <strong>Rekap Penempatan Lemari:</strong>
+                                        @foreach ($lemari['penempatan_lemari'] as $itemLemari)
+                                            <span class="chip ok" style="margin-left:4px">
+                                                {{ $itemLemari->nama_barang }}: {{ $itemLemari->jumlah_di_lemari }} {{ $itemLemari->satuan }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
+
+                                @if ($lemari['daftar_rak']->isEmpty())
+                                    <p class="muted" style="margin:0">Belum ada rak pada lemari ini.</p>
+                                @else
+                                    @foreach ($lemari['daftar_rak'] as $rak)
+                                        <div class="rak">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                                                <h2 style="margin:0">
+                                                    Rak {{ $rak['nomor_rak'] }}
+                                                    <small>{{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}</small>
+                                                </h2>
+                                                <span class="chip {{ $rak['persen_okupansi'] >= 90 ? 'warn' : 'ok' }}">
+                                                    Terisi {{ $rak['total_terisi'] }} / {{ $rak['kapasitas'] }} ({{ $rak['persen_okupansi'] }}%)
+                                                </span>
+                                            </div>
+
+                                            <div class="bar">
+                                                <i style="width: {{ $rak['persen_okupansi'] }}%"></i>
+                                            </div>
+                                            <p class="stats">
+                                                Sisa kapasitas rak: <strong>{{ $rak['sisa_kapasitas'] }}</strong> &middot;
+                                                Jumlah jenis barang: <strong>{{ $rak['daftar_barang']->count() }}</strong>
+                                            </p>
+
+                                            @if ($rak['daftar_barang']->isEmpty())
+                                                <p class="muted" style="margin:4px 0 0;font-size:13px">Rak ini masih kosong.</p>
+                                            @else
+                                                <div class="tablewrap" style="margin-top:10px;margin-bottom:0">
+                                                    <table>
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Kode</th>
+                                                                <th>Nama Bahan</th>
+                                                                <th>Kategori</th>
+                                                                <th>Jumlah di Rak</th>
+                                                                <th>Total Stok Sistem</th>
+                                                                <th>Status Stok</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach ($rak['daftar_barang'] as $isi)
+                                                                @php
+                                                                    $stokKritis = (int) $isi->stok < (int) $isi->minimum;
+                                                                @endphp
+                                                                <tr>
+                                                                    <td><strong>{{ $isi->kode_barang }}</strong></td>
+                                                                    <td>
+                                                                        <strong>{{ $isi->nama_barang }}</strong><br>
+                                                                        <small class="muted">{{ $isi->ukuran }}</small>
+                                                                    </td>
+                                                                    <td>{{ $isi->nama_kategori ?? '-' }}</td>
+                                                                    <td><strong>{{ $isi->jumlah_di_rak }}</strong> {{ $isi->satuan }}</td>
+                                                                    <td>{{ $isi->stok }} / min {{ $isi->minimum }} {{ $isi->satuan }}</td>
+                                                                    <td>
+                                                                        @if ((int) $isi->stok <= 0)
+                                                                            <span class="chip bad">Stok Habis</span>
+                                                                        @elseif ($stokKritis)
+                                                                            <span class="chip warn">Stok Menipis</span>
+                                                                        @else
+                                                                            <span class="chip ok">Stok Aman</span>
+                                                                        @endif
+                                                                    </td>
+                                                                </tr>
+                                                            @endforeach
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                @endif
+                            </div>
+                        @endforeach
+                    @endif
+                </section>
+            @endforeach
+        @endif
+    @else
+        <div class="split-2col">
+            <div class="box">
+                <h3>Rekap Penempatan per Area (<code>penempatan_area</code>)</h3>
+                @if ($penempatanAreaSemua->isEmpty())
+                    <div class="empty" style="margin-bottom:0">
+                        Belum ada data agregasi pada tabel <code>penempatan_area</code>.
+                    </div>
+                @else
+                    <div class="tablewrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Area</th>
+                                    <th>Kode &amp; Bahan</th>
+                                    <th>Jumlah di Area</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($penempatanAreaSemua as $baris)
+                                    <tr>
+                                        <td>
+                                            <strong>{{ $baris->nama_area }}</strong><br>
+                                            <small class="muted">{{ $baris->id_area }}</small>
+                                        </td>
+                                        <td>
+                                            <strong>{{ $baris->nama_barang }}</strong><br>
+                                            <small class="muted">{{ $baris->kode_barang }} &middot; {{ $baris->ukuran }}</small>
+                                        </td>
+                                        <td><strong>{{ $baris->jumlah_di_area }}</strong> {{ $baris->satuan }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
+            <div class="box">
+                <h3>Rekap Penempatan per Lemari (<code>penempatan_lemari</code>)</h3>
+                @if ($penempatanLemariSemua->isEmpty())
+                    <div class="empty" style="margin-bottom:0">
+                        Belum ada data agregasi pada tabel <code>penempatan_lemari</code>.
+                    </div>
+                @else
+                    <div class="tablewrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Area / Lemari</th>
+                                    <th>Kode &amp; Bahan</th>
+                                    <th>Jumlah di Lemari</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($penempatanLemariSemua as $baris)
+                                    <tr>
+                                        <td>
+                                            <strong>{{ $baris->nama_lemari }}</strong><br>
+                                            <small class="muted">{{ $baris->id_area }} / {{ $baris->nomor_lemari }}</small>
+                                        </td>
+                                        <td>
+                                            <strong>{{ $baris->nama_barang }}</strong><br>
+                                            <small class="muted">{{ $baris->kode_barang }} &middot; {{ $baris->ukuran }}</small>
+                                        </td>
+                                        <td><strong>{{ $baris->jumlah_di_lemari }}</strong> {{ $baris->satuan }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="box">
+            <h3>Pemeriksaan Keselarasan Stok Sistem vs Penempatan Rak</h3>
+            @if ($barangBelumSelaras->isEmpty())
+                <p class="muted" style="margin:0">
+                    Seluruh stok barang pada tabel <code>barang</code> sudah selaras dengan total jumlah di <code>penempatan_rak</code>.
+                </p>
+            @else
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Nama Bahan</th>
+                                <th>Stok Sistem</th>
+                                <th>Total di Rak</th>
+                                <th>Selisih</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($barangBelumSelaras as $item)
+                                <tr>
+                                    <td><strong>{{ $item['kode_barang'] }}</strong></td>
+                                    <td>{{ $item['nama'] }}</td>
+                                    <td>{{ $item['stok_sistem'] }} {{ $item['satuan'] }}</td>
+                                    <td>{{ $item['total_di_rak'] }} {{ $item['satuan'] }}</td>
+                                    <td>
+                                        <span class="chip warn">
+                                            {{ $item['selisih'] > 0 ? '+' : '' }}{{ $item['selisih'] }} {{ $item['satuan'] }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    @endif
+@endsection

@@ -1,75 +1,59 @@
 <?php
 
+use App\Http\Controllers\PlpController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Routes Role PLP — Branch: fitur/plp (Orang 3)
-|--------------------------------------------------------------------------
-| Ganti closure placeholder di bawah dengan PlpController.
-*/
+Route::middleware(['auth', 'role:plp'])
+    ->prefix('plp')
+    ->name('plp.')
+    ->group(function () {
+        // Tugas 1: Dashboard PLP, Stok, Peringatan Stok & Lokasi
+        Route::get('/dashboard', [PlpController::class, 'dashboard'])->name('dashboard');
 
-Route::prefix('plp')->name('plp.')->group(function () {
-    Route::get('/dashboard', fn () => view('placeholder', [
-        'title' => 'Dashboard PLP',
-        'activeKey' => 'plp_dashboard',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('dashboard');
+        Route::get('/stok', [PlpController::class, 'stok'])->name('stok');
+        Route::post('/stok', [PlpController::class, 'simpanBarang'])->name('stok.simpan');
+        Route::put('/stok/{kodeBarang}', [PlpController::class, 'perbaruiBarang'])->name('stok.perbarui');
+        Route::delete('/stok/{kodeBarang}', [PlpController::class, 'hapusBarang'])->name('stok.hapus');
 
-    Route::get('/tinjau', fn () => view('placeholder', [
-        'title' => 'Tinjau Pengajuan Dosen',
-        'activeKey' => 'plp_tinjau',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('tinjau');
+        Route::get('/rak', [PlpController::class, 'lokasi'])->name('rak');
 
-    Route::get('/pengajuan', fn () => view('placeholder', [
-        'title' => 'Pengajuan Pengadaan 2 Semester (ke Kalab)',
-        'activeKey' => 'plp_pengajuan',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('pengajuan');
+        Route::get('/peringatan', [PlpController::class, 'peringatanStok'])->name('peringatan');
+        Route::patch('/peringatan/{kodeBarang}/minimum', [PlpController::class, 'perbaruiMinimumStok'])
+            ->name('peringatan.perbarui_minimum');
 
-    Route::get('/pembelian', fn () => view('placeholder', [
-        'title' => 'Pembelian & Distribusi Pengadaan',
-        'activeKey' => 'plp_pembelian',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('pembelian');
+        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
+        Route::get('/tinjau', fn () => view('placeholder', [
+            'title' => 'Tinjau Pengajuan Dosen',
+            'activeKey' => 'plp_tinjau',
+            'roleKey' => 'plp',
+            'owner' => 'Orang 3 — fitur/plp',
+        ]))->name('tinjau');
 
-    Route::get('/cek-barang', fn () => view('placeholder', [
-        'title' => 'Cek Barang Real-Time & Stock Opname',
-        'activeKey' => 'plp_cek_barang',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('cek_barang');
+        Route::get('/pengajuan', fn () => view('placeholder', [
+            'title' => 'Pengajuan Pengadaan 2 Semester (ke Kalab)',
+            'activeKey' => 'plp_pengajuan',
+            'roleKey' => 'plp',
+            'owner' => 'Orang 3 — fitur/plp',
+        ]))->name('pengajuan');
 
-    Route::get('/stok', fn () => view('placeholder', [
-        'title' => 'Stok Bahan Lab',
-        'activeKey' => 'plp_stok',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('stok');
+        Route::get('/pembelian', fn () => view('placeholder', [
+            'title' => 'Pembelian & Distribusi Pengadaan',
+            'activeKey' => 'plp_pembelian',
+            'roleKey' => 'plp',
+            'owner' => 'Orang 3 — fitur/plp',
+        ]))->name('pembelian');
 
-    Route::get('/rak', fn () => view('placeholder', [
-        'title' => 'Hierarki Area, Lemari & Rak',
-        'activeKey' => 'plp_rak',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('rak');
+        Route::get('/cek-barang', fn () => view('placeholder', [
+            'title' => 'Cek Barang Real-Time & Stock Opname',
+            'activeKey' => 'plp_cek_barang',
+            'roleKey' => 'plp',
+            'owner' => 'Orang 3 — fitur/plp',
+        ]))->name('cek_barang');
 
-    Route::get('/peringatan', fn () => view('placeholder', [
-        'title' => 'Peringatan Stok Minimum',
-        'activeKey' => 'plp_peringatan',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('peringatan');
-
-    Route::get('/rekap', fn () => view('placeholder', [
-        'title' => 'Rekap Pengajuan & Pembelian',
-        'activeKey' => 'plp_rekap',
-        'roleKey' => 'plp',
-        'owner' => 'Orang 3 — fitur/plp',
-    ]))->name('rekap');
-});
+        Route::get('/rekap', fn () => view('placeholder', [
+            'title' => 'Rekap Pengajuan & Pembelian',
+            'activeKey' => 'plp_rekap',
+            'roleKey' => 'plp',
+            'owner' => 'Orang 3 — fitur/plp',
+        ]))->name('rekap');
+    });
