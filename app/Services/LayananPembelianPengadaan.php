@@ -1,0 +1,232 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\PengajuanPlp;
+use DomainException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class LayananPembelianPengadaan
+{
+    /**
+     * Pengajuan PLP yang sudah disetujui Kalab dan belum dibuat pembeliannya.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ambilSiapDibeli(): Collection
+    {
+        return PengajuanPlp::with('pengajuanDosens.barangs')
+            ->where('status', 'disetujui')
+            ->where('pesan', '>', 0)
+            ->whereDoesntHave('pembelians')
+            ->orderBy('tanggal_persetujuan')
+            ->orderBy('id_pengajuan_plp')
+            ->get()
+            ->map(function (PengajuanPlp $pengajuan): array {
+                $barangs = $this->kumpulkanBarang($pengajuan);
+
+                return [
+                    'id_pengajuan_plp' => $pengajuan->id_pengajuan_plp,
+                    'tanggal_persetujuan' => $pengajuan->tanggal_persetujuan,
+                    'pesan' => (int) $pengajuan->pesan,
+                    'catatan' => $pengajuan->catatan,
+                    'barang' => $barangs->map(fn (array $b): array => [
+                        'kode_barang' => $b['kode_barang'],
+                        'nama' => $b['nama'],
+                        'ukuran' => $b['ukuran'],
+                        'satuan' => $b['satuan'],
+                        // Satu bahan: default = jumlah pesan. Banyak bahan: default = total permintaan masing-masing.
+                        'jumlah_awal' => $barangs->count() === 1 ? (int) $pengajuan->pesan : $b['total_diminta'],
+                    ])->values()->all(),
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Pembelian yang sudah dipesan tapi barangnya belum diterima.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ambilSedangDipesan(): Collection
+    {
+        return $this->ambilPembelian(belumDiterima: true);
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function ambilRiwayat(): Collection
+    {
+        return $this->ambilPembelian(belumDiterima: false, batas: 15);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function ambilStatistik(int $jumlahSiapDibeli, int $jumlahDipesan): array
+    {
+        return [
+            'siap_dibeli' => $jumlahSiapDibeli,
+            'dipesan' => $jumlahDipesan,
+            'selesai' => DB::table('pembelian')->whereNotNull('tanggal_diterima')->count(),
+        ];
+    }
+
+    /**
+     * @param  array<string, array{jumlah_dibeli: int|string, satuan: string}>  $item  [kode_barang => data]
+     */
+    public function buatPembelian(string $idPengajuanPlp, string $nipPlp, string $tanggalPembelian, array $item): string
+    {
+        return DB::transaction(function () use ($idPengajuanPlp, $nipPlp, $tanggalPembelian, $item) {
+            $pengajuan = PengajuanPlp::with('pengajuanDosens.barangs')
+                ->where('id_pengajuan_plp', $idPengajuanPlp)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($pengajuan->status !== 'disetujui') {
+                throw new DomainException("Pengajuan {$idPengajuanPlp} belum disetujui Kalab atau sudah diproses (status: {$pengajuan->status}).");
+            }
+
+            if (DB::table('pembelian')->where('id_pengajuan_plp', $idPengajuanPlp)->exists()) {
+                throw new DomainException("Pengajuan {$idPengajuanPlp} sudah memiliki data pembelian.");
+            }
+
+            $kodeValid = $this->kumpulkanBarang($pengajuan)->pluck('kode_barang')->all();
+            if ($kodeValid === []) {
+                throw new DomainException("Pengajuan {$idPengajuanPlp} tidak terhubung ke bahan apa pun.");
+            }
+
+            foreach ($kodeValid as $kode) {
+                if (! isset($item[$kode]) || (int) $item[$kode]['jumlah_dibeli'] <= 0) {
+                    throw new DomainException("Jumlah dibeli untuk bahan {$kode} wajib diisi.");
+                }
+            }
+
+            $idPembelian = $this->buatIdBaru();
+
+            DB::table('pembelian')->insert([
+                'id_pembelian' => $idPembelian,
+                'id_pengajuan_plp' => $idPengajuanPlp,
+                'nip_plp' => $nipPlp,
+                'tanggal_pembelian' => $tanggalPembelian,
+                'tanggal_diterima' => null,
+            ]);
+
+            // Hanya bahan yang memang bagian dari pengajuan ini yang disimpan.
+            foreach ($kodeValid as $kode) {
+                DB::table('detail_pembelian')->insert([
+                    'id_pembelian' => $idPembelian,
+                    'kode_barang' => $kode,
+                    'jumlah_dibeli' => (int) $item[$kode]['jumlah_dibeli'],
+                    'satuan' => $item[$kode]['satuan'],
+                ]);
+            }
+
+            $pengajuan->update(['status' => 'dipesan']);
+
+            return $idPembelian;
+        });
+    }
+
+    public function tandaiDiterima(string $idPembelian, string $tanggalDiterima): void
+    {
+        DB::transaction(function () use ($idPembelian, $tanggalDiterima) {
+            $pembelian = DB::table('pembelian')
+                ->where('id_pembelian', $idPembelian)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $pembelian) {
+                throw new DomainException("Pembelian {$idPembelian} tidak ditemukan.");
+            }
+
+            if ($pembelian->tanggal_diterima !== null) {
+                throw new DomainException("Pembelian {$idPembelian} sudah ditandai diterima.");
+            }
+
+            if ($tanggalDiterima < $pembelian->tanggal_pembelian) {
+                throw new DomainException('Tanggal diterima tidak boleh lebih awal dari tanggal pembelian.');
+            }
+
+            DB::table('pembelian')
+                ->where('id_pembelian', $idPembelian)
+                ->update(['tanggal_diterima' => $tanggalDiterima]);
+
+            PengajuanPlp::where('id_pengajuan_plp', $pembelian->id_pengajuan_plp)
+                ->update(['status' => 'selesai']);
+        });
+    }
+
+    /**
+     * Bahan unik dari semua pengajuan dosen yang direkap oleh satu pengajuan PLP.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function kumpulkanBarang(PengajuanPlp $pengajuan): Collection
+    {
+        return $pengajuan->pengajuanDosens
+            ->flatMap(fn ($pd) => $pd->barangs)
+            ->groupBy('kode_barang')
+            ->map(fn (Collection $kelompok): array => [
+                'kode_barang' => $kelompok->first()->kode_barang,
+                'nama' => $kelompok->first()->nama,
+                'ukuran' => $kelompok->first()->ukuran,
+                'satuan' => $kelompok->first()->satuan,
+                'total_diminta' => (int) $kelompok->sum(fn ($b) => $b->pivot->jumlah_diminta),
+            ])
+            ->values();
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function ambilPembelian(bool $belumDiterima, ?int $batas = null): Collection
+    {
+        $kueri = DB::table('pembelian as pm')
+            ->join('pengajuan_plp as pp', 'pp.id_pengajuan_plp', '=', 'pm.id_pengajuan_plp')
+            ->select('pm.*', 'pp.pesan', 'pp.status as status_pengajuan')
+            ->orderByDesc('pm.tanggal_pembelian')
+            ->orderByDesc('pm.id_pembelian');
+
+        $belumDiterima
+            ? $kueri->whereNull('pm.tanggal_diterima')
+            : $kueri->whereNotNull('pm.tanggal_diterima');
+
+        if ($batas !== null) {
+            $kueri->limit($batas);
+        }
+
+        $daftar = $kueri->get();
+
+        $detail = DB::table('detail_pembelian as dp')
+            ->join('barang as b', 'b.kode_barang', '=', 'dp.kode_barang')
+            ->whereIn('dp.id_pembelian', $daftar->pluck('id_pembelian'))
+            ->select('dp.id_pembelian', 'dp.kode_barang', 'dp.jumlah_dibeli', 'dp.satuan', 'b.nama')
+            ->get()
+            ->groupBy('id_pembelian');
+
+        return $daftar->map(fn (object $pm): array => [
+            'id_pembelian' => $pm->id_pembelian,
+            'id_pengajuan_plp' => $pm->id_pengajuan_plp,
+            'tanggal_pembelian' => $pm->tanggal_pembelian,
+            'tanggal_diterima' => $pm->tanggal_diterima,
+            'detail' => $detail->get($pm->id_pembelian, collect()),
+        ])->values();
+    }
+
+    private function buatIdBaru(): string
+    {
+        $awalan = 'PMB-' . now()->format('Y') . '-';
+
+        $terakhir = DB::table('pembelian')
+            ->where('id_pembelian', 'like', $awalan . '%')
+            ->lockForUpdate()
+            ->max('id_pembelian');
+
+        $urutan = $terakhir ? ((int) substr($terakhir, -3)) + 1 : 1;
+
+        return $awalan . str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
+    }
+}
