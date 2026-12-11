@@ -30,13 +30,10 @@ Route::middleware(['auth', 'role:plp'])
         Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');
         Route::post('/pengajuan', [PlpController::class, 'ajukanPengadaan'])->name('pengajuan.simpan');
 
-        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
-        Route::get('/pembelian', fn () => view('placeholder', [
-            'title' => 'Pembelian & Distribusi Pengadaan',
-            'activeKey' => 'plp_pembelian',
-            'roleKey' => 'plp',
-            'owner' => 'Orang 3 — fitur/plp',
-        ]))->name('pembelian');
+        // Tugas 4: Pembelian / Distribusi Pengadaan
+        Route::get('/pembelian', [PlpController::class, 'pembelian'])->name('pembelian');
+        Route::post('/pembelian', [PlpController::class, 'simpanPembelian'])->name('pembelian.simpan');
+        Route::post('/pembelian/{idPembelian}/terima', [PlpController::class, 'terimaPembelian'])->name('pembelian.terima');
 
         Route::get('/cek-barang', fn () => view('placeholder', [
             'title' => 'Cek Barang Real-Time & Stock Opname',

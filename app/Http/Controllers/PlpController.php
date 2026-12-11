@@ -7,10 +7,12 @@ use App\Http\Requests\Plp\PerbaruiMinimumStokRequest;
 use App\Http\Requests\Plp\SimpanBarangRequest;
 use App\Http\Requests\Plp\KeputusanPengajuanDosenRequest;
 use App\Http\Requests\Plp\AjukanPengadaanRequest;
+use App\Http\Requests\Plp\PembelianPengadaanRequest;
 use App\Models\Barang;
 use App\Services\LayananInventarisPlp;
 use App\Services\LayananTinjauPengajuanDosen;
 use App\Services\LayananPengajuanPengadaan;
+use App\Services\LayananPembelianPengadaan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,7 +23,8 @@ class PlpController extends Controller
     public function __construct(
         private readonly LayananInventarisPlp $layananInventaris,
         private readonly LayananTinjauPengajuanDosen $layananTinjau,
-        private readonly LayananPengajuanPengadaan $layananPengadaan
+        private readonly LayananPengajuanPengadaan $layananPengadaan,
+        private readonly LayananPembelianPengadaan $layananPembelian
     ) {}
 
     // Menampilkan ringkasan utama Dashboard PLP.
@@ -242,6 +245,52 @@ class PlpController extends Controller
         return redirect()
             ->route('plp.pengajuan')
             ->with('ok', "Pengajuan {$pengajuanPlp->id_pengajuan_plp} (pesan {$pengajuanPlp->pesan}) dikirim ke Kalab.");
+    }
+
+    public function pembelian(): View
+    {
+        $siapDibeli = $this->layananPembelian->ambilSiapDibeli();
+        $dipesan = $this->layananPembelian->ambilSedangDipesan();
+
+        return view('plp.pembelian', $this->gabungkanDataTampilan([
+            'title' => 'Pembelian & Distribusi Pengadaan',
+            'activeKey' => 'plp_pembelian',
+            'siapDibeli' => $siapDibeli,
+            'dipesan' => $dipesan,
+            'riwayat' => $this->layananPembelian->ambilRiwayat(),
+            'statistik' => $this->layananPembelian->ambilStatistik($siapDibeli->count(), $dipesan->count()),
+        ]));
+    }
+
+    public function simpanPembelian(PembelianPengadaanRequest $request): RedirectResponse
+    {
+        try {
+            $idPembelian = $this->layananPembelian->buatPembelian(
+                $request->validated('id_pengajuan_plp'),
+                $request->user()->plp->nip,
+                $request->validated('tanggal_pembelian'),
+                $request->validated('item'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pembelian')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pembelian')
+            ->with('ok', "Pembelian {$idPembelian} dicatat. Status pengajuan menjadi dipesan.");
+    }
+
+    public function terimaPembelian(PembelianPengadaanRequest $request, string $idPembelian): RedirectResponse
+    {
+        try {
+            $this->layananPembelian->tandaiDiterima($idPembelian, $request->validated('tanggal_diterima'));
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pembelian')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pembelian')
+            ->with('ok', "Pembelian {$idPembelian} ditandai sudah diterima.");
     }
 
     /**
