@@ -9,12 +9,14 @@ use App\Http\Requests\Plp\KeputusanPengajuanDosenRequest;
 use App\Http\Requests\Plp\AjukanPengadaanRequest;
 use App\Http\Requests\Plp\PembelianPengadaanRequest;
 use App\Http\Requests\Plp\CekBarangRequest;
+use App\Http\Requests\Plp\RekapPlpRequest;
 use App\Models\Barang;
 use App\Services\LayananInventarisPlp;
 use App\Services\LayananTinjauPengajuanDosen;
 use App\Services\LayananPengajuanPengadaan;
 use App\Services\LayananPembelianPengadaan;
 use App\Services\LayananCekBarangPlp;
+use App\Services\LayananRekapPlp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,7 +29,8 @@ class PlpController extends Controller
         private readonly LayananTinjauPengajuanDosen $layananTinjau,
         private readonly LayananPengajuanPengadaan $layananPengadaan,
         private readonly LayananPembelianPengadaan $layananPembelian,
-        private readonly LayananCekBarangPlp $layananCekBarang
+        private readonly LayananCekBarangPlp $layananCekBarang,
+        private readonly LayananRekapPlp $layananRekap
     ) {}
 
     // Menampilkan ringkasan utama Dashboard PLP.
@@ -381,6 +384,39 @@ class PlpController extends Controller
         }
 
         return redirect()->route('plp.cek_barang', ['tab' => $tab])->with('ok', $pesan);
+    }
+
+    public function rekap(RekapPlpRequest $request): View
+    {
+        $tab = $request->validated('tab') ?? 'dosen';
+        $halaman = (int) ($request->validated('halaman') ?? 1);
+
+        $filter = [
+            'dari' => $request->validated('dari'),
+            'sampai' => $request->validated('sampai'),
+            'status' => $request->validated('status'),
+            'cari' => $request->validated('cari'),
+        ];
+
+        $hasil = match ($tab) {
+            'plp' => $this->layananRekap->rekapPlp($filter, $halaman),
+            'pembelian' => $this->layananRekap->rekapPembelian($filter, $halaman),
+            default => $this->layananRekap->rekapDosen($filter, $halaman),
+        };
+
+        return view('plp.rekap', $this->gabungkanDataTampilan([
+            'title' => 'Rekap Pengajuan & Pembelian',
+            'activeKey' => 'plp_rekap',
+            'tab' => $tab,
+            'filter' => $filter,
+            'hasil' => $hasil,
+            'statistik' => $this->layananRekap->ambilStatistik(),
+            'opsiStatus' => match ($tab) {
+                'plp' => LayananRekapPlp::STATUS_PLP,
+                'pembelian' => LayananRekapPlp::STATUS_PEMBELIAN,
+                default => LayananRekapPlp::STATUS_DOSEN,
+            },
+        ]));
     }
 
     /**

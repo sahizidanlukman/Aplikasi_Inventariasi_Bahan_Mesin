@@ -49,10 +49,6 @@ Route::middleware(['auth', 'role:plp'])
             ->whereIn('jenis', ['pemasukan', 'pengeluaran'])
             ->name('cek_barang.konfirmasi_semua');
 
-        Route::get('/rekap', fn () => view('placeholder', [
-            'title' => 'Rekap Pengajuan & Pembelian',
-            'activeKey' => 'plp_rekap',
-            'roleKey' => 'plp',
-            'owner' => 'Orang 3 — fitur/plp',
-        ]))->name('rekap');
+        // Tugas 6: Rekap Pengajuan & Pembelian
+        Route::get('/rekap', [PlpController::class, 'rekap'])->name('rekap');
     });
