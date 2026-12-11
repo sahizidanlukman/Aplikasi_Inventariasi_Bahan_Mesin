@@ -35,12 +35,19 @@ Route::middleware(['auth', 'role:plp'])
         Route::post('/pembelian', [PlpController::class, 'simpanPembelian'])->name('pembelian.simpan');
         Route::post('/pembelian/{idPembelian}/terima', [PlpController::class, 'terimaPembelian'])->name('pembelian.terima');
 
-        Route::get('/cek-barang', fn () => view('placeholder', [
-            'title' => 'Cek Barang Real-Time & Stock Opname',
-            'activeKey' => 'plp_cek_barang',
-            'roleKey' => 'plp',
-            'owner' => 'Orang 3 — fitur/plp',
-        ]))->name('cek_barang');
+        // Tugas 5: Cek Barang & Verifikasi Opname
+        Route::get('/cek-barang', [PlpController::class, 'cekBarang'])->name('cek_barang');
+        Route::post('/cek-barang/opname/{idOpname}/verifikasi', [PlpController::class, 'verifikasiOpname'])
+            ->name('cek_barang.opname.verifikasi');
+        Route::post('/cek-barang/opname/{idOpname}/tolak', [PlpController::class, 'tolakOpname'])
+            ->name('cek_barang.opname.tolak');
+        Route::post('/cek-barang/pemasukan/{idPemasukan}/konfirmasi', [PlpController::class, 'konfirmasiPemasukan'])
+            ->name('cek_barang.pemasukan.konfirmasi');
+        Route::post('/cek-barang/pengeluaran/{idPengeluaran}/konfirmasi', [PlpController::class, 'konfirmasiPengeluaran'])
+            ->name('cek_barang.pengeluaran.konfirmasi');
+        Route::post('/cek-barang/{jenis}/konfirmasi-semua', [PlpController::class, 'konfirmasiSemua'])
+            ->whereIn('jenis', ['pemasukan', 'pengeluaran'])
+            ->name('cek_barang.konfirmasi_semua');
 
         Route::get('/rekap', fn () => view('placeholder', [
             'title' => 'Rekap Pengajuan & Pembelian',

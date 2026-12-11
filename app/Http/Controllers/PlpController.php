@@ -8,11 +8,13 @@ use App\Http\Requests\Plp\SimpanBarangRequest;
 use App\Http\Requests\Plp\KeputusanPengajuanDosenRequest;
 use App\Http\Requests\Plp\AjukanPengadaanRequest;
 use App\Http\Requests\Plp\PembelianPengadaanRequest;
+use App\Http\Requests\Plp\CekBarangRequest;
 use App\Models\Barang;
 use App\Services\LayananInventarisPlp;
 use App\Services\LayananTinjauPengajuanDosen;
 use App\Services\LayananPengajuanPengadaan;
 use App\Services\LayananPembelianPengadaan;
+use App\Services\LayananCekBarangPlp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,7 +26,8 @@ class PlpController extends Controller
         private readonly LayananInventarisPlp $layananInventaris,
         private readonly LayananTinjauPengajuanDosen $layananTinjau,
         private readonly LayananPengajuanPengadaan $layananPengadaan,
-        private readonly LayananPembelianPengadaan $layananPembelian
+        private readonly LayananPembelianPengadaan $layananPembelian,
+        private readonly LayananCekBarangPlp $layananCekBarang
     ) {}
 
     // Menampilkan ringkasan utama Dashboard PLP.
@@ -291,6 +294,93 @@ class PlpController extends Controller
         return redirect()
             ->route('plp.pembelian')
             ->with('ok', "Pembelian {$idPembelian} ditandai sudah diterima.");
+    }
+
+    public function cekBarang(Request $request): View
+    {
+        $tab = (string) $request->query('tab', 'opname');
+        if (! in_array($tab, ['opname', 'pemasukan', 'pengeluaran'], true)) {
+            $tab = 'opname';
+        }
+
+        return view('plp.cek_barang', $this->gabungkanDataTampilan([
+            'title' => 'Cek Barang & Verifikasi Opname',
+            'activeKey' => 'plp_cek_barang',
+            'tab' => $tab,
+            'statistik' => $this->layananCekBarang->ambilStatistik(),
+            'daftarOpname' => $tab === 'opname' ? $this->layananCekBarang->ambilOpnameMenunggu() : collect(),
+            'riwayatOpname' => $tab === 'opname' ? $this->layananCekBarang->ambilRiwayatOpname() : collect(),
+            'daftarPemasukan' => $tab === 'pemasukan' ? $this->layananCekBarang->ambilPemasukanBelumDicek() : collect(),
+            'daftarPengeluaran' => $tab === 'pengeluaran' ? $this->layananCekBarang->ambilPengeluaranBelumDicek() : collect(),
+        ]));
+    }
+
+    public function verifikasiOpname(CekBarangRequest $request, string $idOpname): RedirectResponse
+    {
+        return $this->balasCekBarang('opname', function () use ($request, $idOpname): string {
+            $this->layananCekBarang->verifikasiOpname(
+                $idOpname,
+                $request->user()->plp->nip,
+                $request->validated('catatan_plp'),
+                $request->boolean('timpa_stok'),
+            );
+
+            return "Opname {$idOpname} diverifikasi dan stok disesuaikan ke stok fisik.";
+        });
+    }
+
+    public function tolakOpname(CekBarangRequest $request, string $idOpname): RedirectResponse
+    {
+        return $this->balasCekBarang('opname', function () use ($request, $idOpname): string {
+            $this->layananCekBarang->tolakOpname(
+                $idOpname,
+                $request->user()->plp->nip,
+                $request->validated('catatan_plp'),
+            );
+
+            return "Opname {$idOpname} ditolak. Stok tidak diubah.";
+        });
+    }
+
+    public function konfirmasiPemasukan(string $idPemasukan): RedirectResponse
+    {
+        return $this->balasCekBarang('pemasukan', function () use ($idPemasukan): string {
+            $this->layananCekBarang->konfirmasi('pemasukan', $idPemasukan);
+
+            return "Pemasukan {$idPemasukan} dikonfirmasi.";
+        });
+    }
+
+    public function konfirmasiPengeluaran(string $idPengeluaran): RedirectResponse
+    {
+        return $this->balasCekBarang('pengeluaran', function () use ($idPengeluaran): string {
+            $this->layananCekBarang->konfirmasi('pengeluaran', $idPengeluaran);
+
+            return "Pengeluaran {$idPengeluaran} dikonfirmasi.";
+        });
+    }
+
+    public function konfirmasiSemua(string $jenis): RedirectResponse
+    {
+        return $this->balasCekBarang($jenis, function () use ($jenis): string {
+            $jumlah = $this->layananCekBarang->konfirmasiSemua($jenis);
+
+            return "{$jumlah} data {$jenis} dikonfirmasi.";
+        });
+    }
+
+    /**
+     * @param  callable(): string  $aksi  Mengembalikan pesan sukses.
+     */
+    private function balasCekBarang(string $tab, callable $aksi): RedirectResponse
+    {
+        try {
+            $pesan = $aksi();
+        } catch (DomainException $e) {
+            return redirect()->route('plp.cek_barang', ['tab' => $tab])->with('bad', $e->getMessage());
+        }
+
+        return redirect()->route('plp.cek_barang', ['tab' => $tab])->with('ok', $pesan);
     }
 
     /**
