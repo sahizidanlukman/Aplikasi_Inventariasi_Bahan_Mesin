@@ -21,14 +21,12 @@ Route::middleware(['auth', 'role:plp'])
         Route::patch('/peringatan/{kodeBarang}/minimum', [PlpController::class, 'perbaruiMinimumStok'])
             ->name('peringatan.perbarui_minimum');
 
-        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
-        Route::get('/tinjau', fn () => view('placeholder', [
-            'title' => 'Tinjau Pengajuan Dosen',
-            'activeKey' => 'plp_tinjau',
-            'roleKey' => 'plp',
-            'owner' => 'Orang 3 — fitur/plp',
-        ]))->name('tinjau');
+        // Tugas 2: Tinjau Pengajuan Dosen
+        Route::get('/tinjau', [PlpController::class, 'tinjau'])->name('tinjau');
+        Route::post('/tinjau/{idPengajuan}/terima', [PlpController::class, 'terimaPengajuan'])->name('tinjau.terima');
+        Route::post('/tinjau/{idPengajuan}/tolak', [PlpController::class, 'tolakPengajuan'])->name('tinjau.tolak');
 
+        // Tugas lanjutan PLP (masih placeholder sampai tahap berikutnya)
         Route::get('/pengajuan', fn () => view('placeholder', [
             'title' => 'Pengajuan Pengadaan 2 Semester (ke Kalab)',
             'activeKey' => 'plp_pengajuan',
