@@ -1,6 +1,33 @@
 @extends('layouts.app')
 
 @section('content')
+    {{-- IMPORT & EXPORT EXCEL PENGGUNA (MAHASISWA & SEMUA ROLE) --}}
+    <div class="box" style="background:var(--theme-soft);border-color:var(--theme-border)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
+            <div style="max-width:560px">
+                <h3 style="margin:0 0 4px">Import &amp; Export Data Pengguna via Excel (.xlsx)</h3>
+                <p class="muted" style="font-size:13px;margin:0 0 12px">
+                    Unduh template Excel terlebih dahulu, isi data pengguna (termasuk kolom password), lalu unggah kembali untuk menyimpan banyak akun sekaligus ke database.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <a class="btn sec" href="{{ route('admin.users.template_mahasiswa') }}">Download Template Mahasiswa (.xlsx)</a>
+                    <a class="btn sec" href="{{ route('admin.users.template') }}">Download Template Semua Role (.xlsx)</a>
+                    <a class="btn sec" href="{{ route('admin.users.export') }}">Export Data Pengguna (.xlsx)</a>
+                </div>
+            </div>
+            <form method="post" action="{{ route('admin.users.import') }}" enctype="multipart/form-data"
+                  style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;background:#FFFFFF;padding:12px 14px;border:1px solid var(--theme-border);border-radius:12px">
+                @csrf
+                <div>
+                    <label for="file_excel_users" style="margin-bottom:4px">Unggah File Excel (.xlsx / .csv) *</label>
+                    <input id="file_excel_users" name="file_excel" type="file" accept=".xlsx,.csv" required
+                           style="margin:0;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:13px">
+                </div>
+                <button class="btn" type="submit">Import Excel</button>
+            </form>
+        </div>
+    </div>
+
     <div class="grid2">
         {{-- FORM 1: MUTASI JABATAN DOSEN --}}
         <div class="box form">

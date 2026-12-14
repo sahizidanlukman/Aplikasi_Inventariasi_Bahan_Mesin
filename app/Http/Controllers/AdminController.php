@@ -13,6 +13,7 @@ use App\Models\PengajuanPlp;
 use App\Models\Plp;
 use App\Models\Teknisi;
 use App\Models\User;
+use App\Services\AdminExcelService;
 use App\Support\UiHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminController extends Controller
 {
@@ -359,6 +361,153 @@ class AdminController extends Controller
             ->route('admin.kategori')
             ->with('ok', "Kategori {$kategori->nama_kategori} berhasil dihapus.");
     }
+    // =========================================================================
+    // IMPORT & EXPORT EXCEL (PENGGUNA / MAHASISWA, MATA KULIAH, KATEGORI)
+    // =========================================================================
+
+    public function templateMahasiswa(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildTemplateMahasiswa();
+
+        return response()
+            ->download($path, 'template_import_mahasiswa.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function templateUsers(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildTemplateSemuaPengguna();
+
+        return response()
+            ->download($path, 'template_import_semua_pengguna.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function exportUsers(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildExportUsers();
+
+        return response()
+            ->download($path, 'data_pengguna_' . now()->format('Y-m-d') . '.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function importUsers(Request $request, AdminExcelService $excel): RedirectResponse
+    {
+        $request->validate([
+            'file_excel' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+        ], [
+            'file_excel.required' => 'Pilih file Excel (.xlsx) terlebih dahulu sebelum mengimpor.',
+            'file_excel.mimes' => 'Format file harus .xlsx atau .csv.',
+        ]);
+
+        $file = $request->file('file_excel');
+        $result = $excel->importUsers($file->getRealPath(), $file->getClientOriginalExtension());
+
+        return $this->redirectImportResult('admin.users', 'pengguna', $result);
+    }
+
+    public function templateMatkul(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildTemplateMatkul();
+
+        return response()
+            ->download($path, 'template_import_matkul.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function exportMatkul(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildExportMatkul();
+
+        return response()
+            ->download($path, 'data_matkul_' . now()->format('Y-m-d') . '.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function importMatkul(Request $request, AdminExcelService $excel): RedirectResponse
+    {
+        $request->validate([
+            'file_excel' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+        ], [
+            'file_excel.required' => 'Pilih file Excel (.xlsx) terlebih dahulu.',
+            'file_excel.mimes' => 'Format file harus .xlsx atau .csv.',
+        ]);
+
+        $file = $request->file('file_excel');
+        $result = $excel->importMatkul($file->getRealPath(), $file->getClientOriginalExtension());
+
+        return $this->redirectImportResult('admin.matkul', 'mata kuliah', $result);
+    }
+
+    public function templateKategori(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildTemplateKategori();
+
+        return response()
+            ->download($path, 'template_import_kategori_barang.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function exportKategori(AdminExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildExportKategori();
+
+        return response()
+            ->download($path, 'data_kategori_barang_' . now()->format('Y-m-d') . '.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    public function importKategori(Request $request, AdminExcelService $excel): RedirectResponse
+    {
+        $request->validate([
+            'file_excel' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+        ], [
+            'file_excel.required' => 'Pilih file Excel (.xlsx) terlebih dahulu.',
+            'file_excel.mimes' => 'Format file harus .xlsx atau .csv.',
+        ]);
+
+        $file = $request->file('file_excel');
+        $result = $excel->importKategori($file->getRealPath(), $file->getClientOriginalExtension());
+
+        return $this->redirectImportResult('admin.kategori', 'kategori barang', $result);
+    }
+
+    /**
+     * Format pesan hasil import Excel agar Admin tahu jumlah berhasil & baris yang dilewati.
+     *
+     * @param  array{inserted: int, skipped: int, errors: array<int, string>}  $result
+     */
+    private function redirectImportResult(string $routeName, string $label, array $result): RedirectResponse
+    {
+        $inserted = $result['inserted'];
+        $skipped = $result['skipped'];
+        $errors = $result['errors'];
+
+        if ($inserted === 0 && ! empty($errors)) {
+            $ringkas = implode(' | ', array_slice($errors, 0, 3));
+            return redirect()
+                ->route($routeName)
+                ->with('bad', "Gagal mengimpor {$label}. {$ringkas}");
+        }
+
+        if ($inserted === 0) {
+            return redirect()
+                ->route($routeName)
+                ->with('warn', "Tidak ada baris data {$label} yang ditemukan di file Excel.");
+        }
+
+        $msg = "Berhasil mengimpor {$inserted} data {$label} dari Excel.";
+        if ($skipped > 0) {
+            $detail = implode(' | ', array_slice($errors, 0, 3));
+            $msg .= " ({$skipped} baris dilewati: {$detail})";
+        }
+
+        return redirect()
+            ->route($routeName)
+            ->with($skipped > 0 ? 'warn' : 'ok', $msg);
+    }
+
     /**
      * Membuat ID user otomatis berformat USR-001, USR-002, dst.
      */
