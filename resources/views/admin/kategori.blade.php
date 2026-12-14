@@ -1,6 +1,32 @@
 @extends('layouts.app')
 
 @section('content')
+    {{-- IMPORT & EXPORT EXCEL KATEGORI BARANG --}}
+    <div class="box" style="background:var(--theme-soft);border-color:var(--theme-border)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
+            <div style="max-width:540px">
+                <h3 style="margin:0 0 4px">Import &amp; Export Kategori Barang via Excel (.xlsx)</h3>
+                <p class="muted" style="font-size:13px;margin:0 0 12px">
+                    Unduh template Excel kategori barang, isi daftar kategori baru, lalu unggah untuk menyimpannya sekaligus.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <a class="btn sec" href="{{ route('admin.kategori.template') }}">Download Template Kategori (.xlsx)</a>
+                    <a class="btn sec" href="{{ route('admin.kategori.export') }}">Export Data Kategori (.xlsx)</a>
+                </div>
+            </div>
+            <form method="post" action="{{ route('admin.kategori.import') }}" enctype="multipart/form-data"
+                  style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;background:#FFFFFF;padding:12px 14px;border:1px solid var(--theme-border);border-radius:12px">
+                @csrf
+                <div>
+                    <label for="file_excel_kat" style="margin-bottom:4px">Unggah File Excel (.xlsx / .csv) *</label>
+                    <input id="file_excel_kat" name="file_excel" type="file" accept=".xlsx,.csv" required
+                           style="margin:0;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;font-size:13px">
+                </div>
+                <button class="btn" type="submit">Import Excel</button>
+            </form>
+        </div>
+    </div>
+
     <div class="grid2">
         {{-- FORM TAMBAH KATEGORI BARANG --}}
         <div class="box form">

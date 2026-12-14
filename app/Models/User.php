@@ -71,7 +71,7 @@ class User extends Authenticatable
             return 'biasa';
         }
 
-        if ($dosen->id_jabatan === 'JAB-02' || $dosen->kalab()->exists()) {
+        if ($dosen->id_jabatan === 'JAB-02') {
             return 'kalab';
         }
 
