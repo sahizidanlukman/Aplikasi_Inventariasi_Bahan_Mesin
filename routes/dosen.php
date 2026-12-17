@@ -4,17 +4,11 @@ use App\Http\Controllers\DosenController;
 use App\Http\Controllers\KalabController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Routes Role Dosen (Biasa, Kalab, Kajur) — Branch: fitur/dosen (Orang 2)
-|--------------------------------------------------------------------------
-*/
 
 // Menu Dosen Pengampu (tersedia untuk seluruh user ber-role dosen: Biasa, Kalab, dan Kajur)
 Route::prefix('dosen')->name('dosen.')->middleware(['auth', 'role:dosen'])->group(function () {
     Route::get('/pengajuan', [DosenController::class, 'pengajuan'])->name('pengajuan');
     Route::post('/pengajuan', [DosenController::class, 'storePengajuan'])->name('pengajuan.store');
-    Route::post('/matkul', [DosenController::class, 'syncMatkul'])->name('matkul.sync');
 });
 
 // Menu Tambahan Jabatan Kepala Lab (JAB-02)

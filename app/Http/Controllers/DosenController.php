@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Dosen;
 use App\Models\KategoriBarang;
-use App\Models\MasterMatkul;
 use App\Models\PengajuanDosen;
 use App\Support\UiHelper;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +17,7 @@ class DosenController extends Controller
 {
     /**
      * Halaman utama Dosen Pengampu: katalog bahan, form pengajuan multi-barang,
-     * pemilihan mata kuliah yang diampu, dan riwayat pengajuan beserta keputusan PLP.
+     * status profil & daftar mata kuliah diampu (read-only), serta riwayat pengajuan.
      */
     public function pengajuan(Request $request): View
     {
@@ -36,7 +35,6 @@ class DosenController extends Controller
             ? $dosen->matkuls()->orderBy('kode')->get()
             : collect();
 
-        $allMatkuls = MasterMatkul::orderBy('kode')->get();
         $kategoris = KategoriBarang::orderBy('kode_kategori')->get();
 
         // Khusus Dosen Biasa, angka stok dan minimum disembunyikan dari katalog bahan
@@ -82,39 +80,11 @@ class DosenController extends Controller
             'dosen' => $dosen,
             'hideStock' => $hideStock,
             'dosenMatkuls' => $dosenMatkuls,
-            'allMatkuls' => $allMatkuls,
             'kategoris' => $kategoris,
             'barangs' => $barangs,
             'riwayats' => $riwayats,
             'riwayatStats' => $riwayatStats,
         ]);
-    }
-
-    /**
-     * Memperbarui daftar mata kuliah yang diampu oleh dosen login (`dosen_matkul`).
-     */
-    public function syncMatkul(Request $request): RedirectResponse
-    {
-        $dosen = $this->resolveDosen($request->user()->id_user);
-        if (! $dosen) {
-            return redirect()
-                ->route('dosen.pengajuan', ['tab' => 'matkul'])
-                ->with('bad', 'Profil dosen tidak ditemukan untuk akun ini.');
-        }
-
-        $data = $request->validate([
-            'kode_matkuls' => ['nullable', 'array'],
-            'kode_matkuls.*' => ['string', 'exists:master_matkul,kode'],
-        ], [
-            'kode_matkuls.*.exists' => 'Mata kuliah yang dipilih tidak valid.',
-        ]);
-
-        $selected = $data['kode_matkuls'] ?? [];
-        $dosen->matkuls()->sync($selected);
-
-        return redirect()
-            ->route('dosen.pengajuan', ['tab' => 'matkul'])
-            ->with('ok', 'Daftar mata kuliah yang Anda ampu berhasil diperbarui (' . count($selected) . ' mata kuliah).');
     }
 
     /**
@@ -152,7 +122,7 @@ class DosenController extends Controller
         if (! $isAssignedMatkul) {
             return back()
                 ->withInput()
-                ->with('bad', 'Mata kuliah tersebut belum ada di daftar mata kuliah yang Anda ampu. Silakan pilih di tab Mata Kuliah Diampu terlebih dahulu.');
+                ->with('bad', 'Mata kuliah tersebut belum ditetapkan pada akun Anda. Hubungi Administrator untuk pemetaan mata kuliah pengampu.');
         }
 
         // Ambil hanya barang yang jumlah dimintanya > 0

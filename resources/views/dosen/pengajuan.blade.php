@@ -16,7 +16,7 @@
             <span class="badge">{{ $riwayatStats['total'] }}</span>
         </a>
         <a href="{{ route('dosen.pengajuan', ['tab' => 'matkul']) }}" class="{{ $tab === 'matkul' ? 'on' : '' }}">
-            Mata Kuliah Diampu
+            Status &amp; Matkul Diampu
             <span class="badge">{{ $dosenMatkuls->count() }}</span>
         </a>
     </div>
@@ -24,9 +24,7 @@
     @if($tab === 'katalog')
         @if($dosenMatkuls->isEmpty())
             <div class="flash warn">
-                Anda belum memilih mata kuliah yang diampu. Silakan pilih mata kuliah di tab
-                <a href="{{ route('dosen.pengajuan', ['tab' => 'matkul']) }}" style="color:inherit;font-weight:800;text-decoration:underline">Mata Kuliah Diampu</a>
-                terlebih dahulu sebelum mengirim pengajuan bahan.
+                Anda belum memiliki mata kuliah yang ditetapkan. Hubungi <strong>Administrator</strong> untuk pemetaan mata kuliah pengampu sebelum mengirim pengajuan bahan.
             </div>
         @endif
 
@@ -131,7 +129,7 @@
                     <label for="kode_matkul">Mata Kuliah Pengampu *</label>
                     <select id="kode_matkul" name="kode_matkul" required {{ $dosenMatkuls->isEmpty() ? 'disabled' : '' }}>
                         @if($dosenMatkuls->isEmpty())
-                            <option value="">-- Pilih matkul di tab Mata Kuliah Diampu --</option>
+                            <option value="">-- Belum ada mata kuliah dari Administrator --</option>
                         @else
                             @foreach($dosenMatkuls as $mk)
                                 <option value="{{ $mk->kode }}" @selected(old('kode_matkul') === $mk->kode)>
@@ -317,55 +315,39 @@
 
     @elseif($tab === 'matkul')
         <div class="grid2">
-            <div class="box form">
-                <h3>Pilih Mata Kuliah yang Diampu</h3>
+            <div class="box">
+                <h3>Status &amp; Profil Dosen</h3>
                 <p class="sum">
-                    Centang mata kuliah yang Anda ampu pada semester ini. Daftar ini akan muncul pada form pengajuan kebutuhan bahan.
+                    Informasi identitas dan jabatan aktif Anda di sistem. Pemetaan mata kuliah pengampu diatur oleh Administrator Jurusan.
                 </p>
-                <form method="post" action="{{ route('dosen.matkul.sync') }}">
-                    @csrf
-                    @php
-                        $assignedCodes = $dosenMatkuls->pluck('kode')->all();
-                    @endphp
-                    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding:12px 14px;border:1px solid #CBD5E1;border-radius:12px;background:#F8FAFC">
-                        @forelse($allMatkuls as $mk)
-                            <label style="display:flex;align-items:flex-start;gap:10px;margin:0;cursor:pointer;color:var(--ink)">
-                                <input type="checkbox"
-                                       name="kode_matkuls[]"
-                                       value="{{ $mk->kode }}"
-                                       @checked(in_array($mk->kode, $assignedCodes, true))
-                                       style="width:17px;height:17px;margin:2px 0 0;flex-shrink:0">
-                                <span>
-                                    <strong>{{ $mk->kode }} &mdash; {{ $mk->nama }}</strong>
-                                    <br><small class="muted">{{ $mk->prodi }} &middot; Semester {{ $mk->semester }} &middot; {{ $mk->lab }}</small>
-                                    @if($mk->jobsheet)
-                                        <br><small class="muted">Jobsheet: {{ $mk->jobsheet }}</small>
-                                    @endif
-                                </span>
-                            </label>
-                        @empty
-                            <span class="muted">Belum ada data master mata kuliah dari Administrator.</span>
-                        @endforelse
-                    </div>
 
-                    <button type="submit" class="btn">Simpan Mata Kuliah Diampu</button>
-                </form>
+                @if($dosen)
+                    <div class="calc" style="margin-bottom:12px">
+                        <div><strong>Nama:</strong> {{ $dosen->user?->nama }}</div>
+                        <div><strong>NIP:</strong> {{ $dosen->nip }}</div>
+                        <div><strong>Email:</strong> {{ $dosen->user?->email }}</div>
+                        <div><strong>Program Studi:</strong> {{ $dosen->prodi }}</div>
+                        <div><strong>Laboratorium:</strong> {{ $dosen->lab ?? 'Lab Fabrikasi' }}</div>
+                        <div style="margin-top:6px">
+                            <strong>Jabatan Aktif:</strong>
+                            <span class="chip ok">{{ $dosen->jabatan?->nama_jabatan ?? 'Dosen Biasa' }}</span>
+                        </div>
+                    </div>
+                @else
+                    <div class="empty">Data profil dosen belum tersedia. Hubungi Administrator.</div>
+                @endif
             </div>
 
             <div class="box">
-                <h3>Informasi Dosen &amp; Matkul Aktif</h3>
-                @if($dosen)
-                    <div class="calc" style="margin-bottom:14px">
-                        <div><strong>Nama:</strong> {{ $dosen->user?->nama }}</div>
-                        <div><strong>NIP:</strong> {{ $dosen->nip }}</div>
-                        <div><strong>Prodi / Lab:</strong> {{ $dosen->prodi }} &middot; {{ $dosen->lab ?? 'Lab Fabrikasi' }}</div>
-                        <div><strong>Jabatan:</strong> {{ $dosen->jabatan?->nama_jabatan ?? 'Dosen Biasa' }}</div>
-                    </div>
-                @endif
+                <h3>Mata Kuliah yang Diampu ({{ $dosenMatkuls->count() }})</h3>
+                <p class="sum">
+                    Daftar mata kuliah berikut ditetapkan oleh Administrator dan otomatis muncul pada form pengajuan bahan.
+                </p>
 
-                <h4 style="margin:0 0 10px;font-size:15px">Mata Kuliah yang Sedang Anda Ampu ({{ $dosenMatkuls->count() }})</h4>
                 @if($dosenMatkuls->isEmpty())
-                    <div class="empty">Belum ada mata kuliah yang dipilih.</div>
+                    <div class="empty">
+                        Belum ada mata kuliah yang ditetapkan oleh Administrator untuk akun Anda.
+                    </div>
                 @else
                     <div class="tablewrap">
                         <table>
