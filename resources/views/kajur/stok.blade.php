@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('header_cta')
-    <a class="btn sec head-cta" href="{{ route('kajur.dashboard') }}">Kembali ke Dashboard</a>
+    <a class="btn head-cta" href="{{ route('kajur.stok.export') }}">Export Stok (.xlsx)</a>
 @endsection
 
 @section('content')

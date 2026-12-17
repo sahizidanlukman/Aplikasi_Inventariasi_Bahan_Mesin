@@ -43,6 +43,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px">
             <a class="btn" href="{{ route('kajur.stok') }}">Pantau Semua Stok Lab</a>
             <a class="btn sec" href="{{ route('kajur.rekap') }}">Buka Rekap Pengajuan &amp; Beli</a>
+            <a class="btn sec" href="{{ route('kajur.rekap.export') }}">Export Laporan Excel (.xlsx)</a>
             <a class="btn sec" href="{{ route('dosen.pengajuan') }}">Menu Dosen Pengampu</a>
         </div>
     </div>

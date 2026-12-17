@@ -9,9 +9,11 @@ use App\Models\PengajuanPlp;
 use App\Models\PermintaanMhs;
 use App\Models\StockOpname;
 use App\Models\KategoriBarang;
+use App\Services\KajurExcelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 
 class KajurController extends Controller
@@ -143,4 +145,141 @@ class KajurController extends Controller
          'stats' => $stats,
      ]);
  }
+
+    /**
+     * Halaman Rekap Pengajuan Dosen, Pengajuan PLP, Pembelian, dan Stock Opname (read-only).
+     */
+    public function rekap(Request $request): View
+    {
+        $tab = (string) $request->query('tab', 'dosen');
+        if (! in_array($tab, ['dosen', 'plp', 'pembelian', 'opname'], true)) {
+            $tab = 'dosen';
+        }
+
+        $q = trim((string) $request->query('q', ''));
+        $status = trim((string) $request->query('status', ''));
+
+        // 1. Rekap Pengajuan Dosen
+        $dosenQuery = PengajuanDosen::with(['dosen.user', 'matkul', 'barangs', 'plp.user'])
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('id_pengajuan_dosen');
+
+        if ($tab === 'dosen') {
+            if ($status !== '') {
+                $dosenQuery->where('status', $status);
+            }
+            if ($q !== '') {
+                $dosenQuery->where(function ($sub) use ($q) {
+                    $sub->where('id_pengajuan_dosen', 'like', "%{$q}%")
+                        ->orWhere('kode_matkul', 'like', "%{$q}%")
+                        ->orWhere('sub_praktikum', 'like', "%{$q}%")
+                        ->orWhereHas('dosen.user', fn ($u) => $u->where('nama', 'like', "%{$q}%"))
+                        ->orWhereHas('matkul', fn ($m) => $m->where('nama', 'like', "%{$q}%"));
+                });
+            }
+        }
+
+        // 2. Rekap Pengajuan Pengadaan PLP
+        $plpQuery = PengajuanPlp::with(['plp.user', 'kalab.dosen.user'])
+            ->withCount('pembelians')
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('id_pengajuan_plp');
+
+        if ($tab === 'plp') {
+            if ($status !== '') {
+                $plpQuery->where('status', $status);
+            }
+            if ($q !== '') {
+                $plpQuery->where(function ($sub) use ($q) {
+                    $sub->where('id_pengajuan_plp', 'like', "%{$q}%")
+                        ->orWhere('catatan', 'like', "%{$q}%")
+                        ->orWhereHas('plp.user', fn ($u) => $u->where('nama', 'like', "%{$q}%"));
+                });
+            }
+        }
+
+        // 3. Rekap Realisasi Pembelian
+        $pembelianQuery = Pembelian::with(['plp.user', 'pengajuanPlp', 'barangs'])
+            ->orderByDesc('tanggal_pembelian')
+            ->orderByDesc('id_pembelian');
+
+        if ($tab === 'pembelian') {
+            if ($status === 'diterima') {
+                $pembelianQuery->whereNotNull('tanggal_diterima');
+            } elseif ($status === 'proses') {
+                $pembelianQuery->whereNull('tanggal_diterima');
+            }
+            if ($q !== '') {
+                $pembelianQuery->where(function ($sub) use ($q) {
+                    $sub->where('id_pembelian', 'like', "%{$q}%")
+                        ->orWhere('id_pengajuan_plp', 'like', "%{$q}%")
+                        ->orWhereHas('plp.user', fn ($u) => $u->where('nama', 'like', "%{$q}%"))
+                        ->orWhereHas('barangs', fn ($b) => $b->where('nama', 'like', "%{$q}%"));
+                });
+            }
+        }
+
+        // 4. Rekap Stock Opname
+        $opnameQuery = StockOpname::with(['barang', 'teknisi.user', 'plp.user'])
+            ->orderByDesc('tanggal_opname')
+            ->orderByDesc('id_opname');
+
+        if ($tab === 'opname') {
+            if ($status !== '') {
+                $opnameQuery->where('status', $status);
+            }
+            if ($q !== '') {
+                $opnameQuery->where(function ($sub) use ($q) {
+                    $sub->where('id_opname', 'like', "%{$q}%")
+                        ->orWhere('kode_barang', 'like', "%{$q}%")
+                        ->orWhere('kondisi', 'like', "%{$q}%")
+                        ->orWhereHas('barang', fn ($b) => $b->where('nama', 'like', "%{$q}%"));
+                });
+            }
+        }
+
+        $summary = [
+            'dosen' => PengajuanDosen::count(),
+            'plp' => PengajuanPlp::count(),
+            'pembelian' => Pembelian::count(),
+            'opname' => StockOpname::count(),
+        ];
+
+        return view('kajur.rekap', [
+            'title' => 'Rekap Pengajuan & Pembelian',
+            'activeKey' => 'rekap_kajur',
+            'tab' => $tab,
+            'q' => $q,
+            'status' => $status,
+            'summary' => $summary,
+            'pengajuanDosens' => $tab === 'dosen' ? $dosenQuery->get() : collect(),
+            'pengajuanPlps' => $tab === 'plp' ? $plpQuery->get() : collect(),
+            'pembelians' => $tab === 'pembelian' ? $pembelianQuery->get() : collect(),
+            'opnames' => $tab === 'opname' ? $opnameQuery->get() : collect(),
+        ]);
+    }
+
+    /**
+     * Mengunduh laporan Stok Bahan Laboratorium (.xlsx) untuk Ketua Jurusan.
+     */
+    public function exportStok(KajurExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildExportStok();
+
+        return response()
+            ->download($path, 'laporan_stok_lab_' . now()->format('Y-m-d') . '.xlsx')
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Mengunduh laporan lengkap Ketua Jurusan (5 sheet: Stok, Pengajuan Dosen, PLP, Pembelian, Opname).
+     */
+    public function exportRekap(KajurExcelService $excel): BinaryFileResponse
+    {
+        $path = $excel->buildExportLaporanLengkap();
+
+        return response()
+            ->download($path, 'laporan_lengkap_kajur_' . now()->format('Y-m-d') . '.xlsx')
+            ->deleteFileAfterSend(true);
+    }
 }

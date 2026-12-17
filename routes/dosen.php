@@ -23,12 +23,7 @@ Route::prefix('kalab')->name('kalab.')->middleware(['auth', 'role:kalab'])->grou
 Route::prefix('kajur')->name('kajur.')->middleware(['auth', 'role:kajur'])->group(function () {
     Route::get('/dashboard', [KajurController::class, 'dashboard'])->name('dashboard');
     Route::get('/stok', [KajurController::class, 'stok'])->name('stok');
-
-    Route::get('/rekap', fn () => view('placeholder', [
-        'title' => 'Rekap Permintaan & Pengajuan',
-        'activeKey' => 'rekap_kajur',
-        'roleKey' => 'dosen',
-        'jabKey' => 'kajur',
-        'owner' => 'Zidan — fitur/zidan-kajur',
-    ]))->name('rekap');
+    Route::get('/stok/export', [KajurController::class, 'exportStok'])->name('stok.export');
+    Route::get('/rekap', [KajurController::class, 'rekap'])->name('rekap');
+    Route::get('/rekap/export', [KajurController::class, 'exportRekap'])->name('rekap.export');
 });
