@@ -198,26 +198,22 @@ class PlpController extends Controller
 
         return redirect()
             ->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
-            ->with('ok', "Pengajuan {$idPengajuan} diterima.");
+            ->with('ok', "Pengajuan {$idPengajuan} dikonfirmasi.");
     }
 
-    public function tolakPengajuan(KeputusanPengajuanDosenRequest $request, string $idPengajuan): RedirectResponse
+    public function terimaSemuaPengajuan(Request $request): RedirectResponse
     {
-        try {
-            $this->layananTinjau->tolak(
-                $idPengajuan,
-                $request->user()->plp->nip,
-                $request->validated('alasan_ditolak'),
-                $request->validated('catatan'),
-            );
-        } catch (DomainException $e) {
-            return redirect()->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
-                ->with('bad', $e->getMessage());
+        $jumlah = $this->layananTinjau->terimaSemua($request->user()->plp->nip);
+
+        if ($jumlah === 0) {
+            return redirect()
+                ->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
+                ->with('warn', 'Tidak ada pengajuan dosen yang menunggu konfirmasi.');
         }
 
         return redirect()
             ->route('plp.tinjau', ['status' => $request->input('status', 'menunggu')])
-            ->with('ok', "Pengajuan {$idPengajuan} ditolak.");
+            ->with('ok', "{$jumlah} pengajuan dosen berhasil dikonfirmasi.");
     }
     
     public function pengajuan(): View

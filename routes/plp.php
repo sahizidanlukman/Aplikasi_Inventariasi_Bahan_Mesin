@@ -23,8 +23,8 @@ Route::middleware(['auth', 'role:plp'])
 
         // Tugas 2: Tinjau Pengajuan Dosen
         Route::get('/tinjau', [PlpController::class, 'tinjau'])->name('tinjau');
+        Route::post('/tinjau/terima-semua', [PlpController::class, 'terimaSemuaPengajuan'])->name('tinjau.terima_semua');
         Route::post('/tinjau/{idPengajuan}/terima', [PlpController::class, 'terimaPengajuan'])->name('tinjau.terima');
-        Route::post('/tinjau/{idPengajuan}/tolak', [PlpController::class, 'tolakPengajuan'])->name('tinjau.tolak');
 
         // Tugas 3: Pengajuan Pengadaan 2 Semester ke Kalab
         Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');

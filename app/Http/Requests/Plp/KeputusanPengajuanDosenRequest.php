@@ -16,19 +16,12 @@ class KeputusanPengajuanDosenRequest extends FormRequest
      */
     public function rules(): array
     {
-        $rules = [
+        return [
             'catatan' => ['nullable', 'string', 'max:1000'],
             'status' => ['nullable', 'string'], // hanya untuk mempertahankan filter saat redirect
+            'minimum' => ['nullable', 'array'],
+            'minimum.*' => ['nullable', 'integer', 'min:0'],
         ];
-
-        if ($this->routeIs('plp.tinjau.tolak')) {
-            $rules['alasan_ditolak'] = ['required', 'string', 'min:5', 'max:1000'];
-        } else {
-            $rules['minimum'] = ['nullable', 'array'];
-            $rules['minimum.*'] = ['nullable', 'integer', 'min:0'];
-        }
-
-        return $rules;
     }
 
     /**
@@ -37,8 +30,6 @@ class KeputusanPengajuanDosenRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'alasan_ditolak.required' => 'Alasan penolakan wajib diisi.',
-            'alasan_ditolak.min' => 'Alasan penolakan minimal 5 karakter.',
             'minimum.*.integer' => 'Stok minimum baru harus berupa bilangan bulat.',
             'minimum.*.min' => 'Stok minimum baru tidak boleh negatif.',
         ];
