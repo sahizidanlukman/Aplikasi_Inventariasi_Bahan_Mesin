@@ -23,10 +23,17 @@ class PengajuanPlp extends Model
         'minimum_baru',
         'stok_saat_itu',
         'pesan',
+        'harga_satuan',
+        'pesan_tambahan',
         'status',
         'status_persetujuan',
         'tanggal_persetujuan',
         'catatan',
+        'catatan_kalab',
+        'nip_kajur',
+        'keputusan_kajur',
+        'tanggal_keputusan_kajur',
+        'catatan_kajur',
     ];
 
     public function plp(): BelongsTo
@@ -37,6 +44,11 @@ class PengajuanPlp extends Model
     public function kalab(): BelongsTo
     {
         return $this->belongsTo(Kalab::class, 'nip_kalab', 'nip');
+    }
+
+    public function kajur(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'nip_kajur', 'nip');
     }
 
     public function pengajuanDosens(): HasMany

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Plp;
 
 use App\Models\Barang;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        $this->actingAs(User::where('role', 'plp')->firstOrFail());
     }
 
     public function test_dashboard_plp_menampilkan_ringkasan_stok_dan_area(): void
@@ -129,7 +131,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
             ->assertDontSee('MPK-0018');
 
         $responsUpdate = $this->patch(route('plp.peringatan.perbarui_minimum', 'MPK-0012'), [
-            'minimum' => 5,
+            'minimum' => 1,
         ]);
 
         $responsUpdate->assertRedirect(route('plp.peringatan'))
@@ -137,7 +139,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
 
         $this->assertDatabaseHas('barang', [
             'kode_barang' => 'MPK-0012',
-            'minimum' => 5,
+            'minimum' => 1,
         ]);
 
         $this->get(route('plp.peringatan'))
