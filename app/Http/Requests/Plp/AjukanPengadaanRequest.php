@@ -16,9 +16,12 @@ class AjukanPengadaanRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxToleransi = $this->input('tipe_toleransi', 'persen') === 'satuan' ? 'max:10000' : 'max:100';
+
         return [
             'kode_barang' => ['required', 'string', 'exists:barang,kode_barang'],
-            'toleransi' => ['required', 'numeric', 'min:0', 'max:100'],
+            'tipe_toleransi' => ['nullable', 'in:persen,satuan'],
+            'toleransi' => ['required', 'numeric', 'min:0', $maxToleransi],
             'minimum_baru' => ['required', 'integer', 'min:0'],
             'harga_satuan' => ['required', 'numeric', 'min:0'],
             'catatan' => ['nullable', 'string', 'max:500'],

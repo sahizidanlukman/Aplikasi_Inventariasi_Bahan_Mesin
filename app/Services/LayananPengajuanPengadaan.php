@@ -202,13 +202,14 @@ class LayananPengajuanPengadaan
 
     public function ajukan(
         string $kodeBarang,
-        float $toleransiPersen,
+        float $toleransiNilai,
         int $minimumBaru,
         float $hargaSatuan,
         string $nipPlp,
-        ?string $catatan = null
+        ?string $catatan = null,
+        string $tipeToleransi = 'persen'
     ): PengajuanPlp {
-        return DB::transaction(function () use ($kodeBarang, $toleransiPersen, $minimumBaru, $hargaSatuan, $nipPlp, $catatan): PengajuanPlp {
+        return DB::transaction(function () use ($kodeBarang, $toleransiNilai, $minimumBaru, $hargaSatuan, $nipPlp, $catatan, $tipeToleransi): PengajuanPlp {
             $barang = Barang::where('kode_barang', $kodeBarang)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -227,7 +228,13 @@ class LayananPengajuanPengadaan
             $faktorKonversi = $this->hitungFaktorKonversi($barang);
             $totalBeli = $totalPakai / $faktorKonversi;
 
-            [, $jumlahPesan] = $this->hitung($totalBeli, $toleransiPersen, (int) $barang->stok, $minimumBaru);
+            if ($tipeToleransi === 'satuan') {
+                $jumlahPesan = (int) ceil(round(max(0, ($totalBeli - (int) $barang->stok) + $minimumBaru + $toleransiNilai), 6));
+                $labelToleransi = rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . ' ' . $barang->satuan;
+            } else {
+                [, $jumlahPesan] = $this->hitung($totalBeli, $toleransiNilai, (int) $barang->stok, $minimumBaru);
+                $labelToleransi = rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . '%';
+            }
 
             if ($jumlahPesan <= 0) {
                 throw new DomainException("Stok {$barang->nama} sudah mencukupi kebutuhan, tidak perlu diajukan.");
@@ -242,13 +249,13 @@ class LayananPengajuanPengadaan
             ]);
 
             $ringkasanHitungan = sprintf(
-                '%s: %d %s (%.2f %s), tol %s%%, stok %d, min %d -> pesan %d %s',
+                '%s: %d %s (%.2f %s), tol %s, stok %d, min %d -> pesan %d %s',
                 $barang->nama,
                 $totalPakai,
                 $barang->satuanPakai(),
                 $totalBeli,
                 $barang->satuan,
-                rtrim(rtrim(number_format($toleransiPersen, 2, '.', ''), '0'), '.'),
+                $labelToleransi,
                 (int) $barang->stok,
                 $minimumBaru,
                 $jumlahPesan,

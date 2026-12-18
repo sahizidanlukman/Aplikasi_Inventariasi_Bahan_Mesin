@@ -44,7 +44,7 @@
                         <th>Bahan</th>
                         <th>Total Permintaan</th>
                         <th>Stok &amp; Minimum</th>
-                        <th>Toleransi %</th>
+                        <th>Toleransi</th>
                         <th>Harga per Satuan Beli</th>
                         <th>Pesan &amp; Total Harga</th>
                         <th>Catatan &amp; Rincian</th>
@@ -88,19 +88,28 @@
                                        style="width:88px;padding:5px 8px"
                                        required>
                             </td>
-                            <td>
-                                <input type="number"
-                                       name="toleransi"
-                                       form="{{ $idForm }}"
-                                       value="{{ $toleransiAwal }}"
-                                       min="0"
-                                       max="100"
-                                       step="0.5"
-                                       class="input-hitung"
-                                       data-kode="{{ $item['kode_barang'] }}"
-                                       aria-label="Toleransi persen {{ $item['nama'] }}"
-                                       style="width:76px;padding:5px 8px"
-                                       required>
+                            <td style="min-width:145px">
+                                <div style="display:flex;gap:4px;align-items:center">
+                                    <input type="number"
+                                           name="toleransi"
+                                           form="{{ $idForm }}"
+                                           value="{{ $toleransiAwal }}"
+                                           min="0"
+                                           step="0.5"
+                                           class="input-hitung"
+                                           data-kode="{{ $item['kode_barang'] }}"
+                                           aria-label="Toleransi {{ $item['nama'] }}"
+                                           style="width:70px;padding:5px 8px"
+                                           required>
+                                    <select name="tipe_toleransi"
+                                            form="{{ $idForm }}"
+                                            class="input-hitung"
+                                            data-kode="{{ $item['kode_barang'] }}"
+                                            style="width:82px;padding:5px 6px">
+                                        <option value="persen">%</option>
+                                        <option value="satuan">{{ $item['satuan'] }}</option>
+                                    </select>
+                                </div>
                             </td>
                             <td style="min-width:155px">
                                 <label for="harga-{{ $item['kode_barang'] }}" style="font-size:11.5px;margin:0 0 2px">
@@ -283,7 +292,8 @@
     }
 
     document.querySelectorAll('.input-hitung').forEach(function (input) {
-        input.addEventListener('input', function () {
+        const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
+        input.addEventListener(eventName, function () {
             const kode = input.dataset.kode;
             const form = document.getElementById('form-ajukan-' + kode);
             if (!form) return;
@@ -292,13 +302,17 @@
             const stok = parseInt(form.dataset.stok || '0', 10);
             const minInput = document.getElementById('min-' + kode);
             const tolInput = form.querySelector('input[name="toleransi"]') || document.querySelector('input[name="toleransi"][form="' + form.id + '"]');
+            const tipeTolInput = form.querySelector('select[name="tipe_toleransi"]') || document.querySelector('select[name="tipe_toleransi"][form="' + form.id + '"]');
             const hargaInput = document.getElementById('harga-' + kode);
 
             const minimum = parseInt(minInput ? minInput.value : '0', 10) || 0;
             const toleransi = parseFloat(tolInput ? tolInput.value : '0') || 0;
+            const tipeToleransi = tipeTolInput ? tipeTolInput.value : 'persen';
             const harga = parseFloat(hargaInput ? hargaInput.value : '');
 
-            const gagalPotong = totalBeli * (toleransi / 100);
+            const gagalPotong = tipeToleransi === 'satuan'
+                ? toleransi
+                : totalBeli * (toleransi / 100);
             const pesan = Math.ceil(Math.max(0, (totalBeli - stok) + minimum + gagalPotong));
 
             const elPesan = document.getElementById('preview-pesan-' + kode);

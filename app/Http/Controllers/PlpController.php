@@ -240,6 +240,7 @@ class PlpController extends Controller
                 (float) $request->validated('harga_satuan'),
                 $request->user()->plp->nip,
                 $request->validated('catatan'),
+                (string) ($request->validated('tipe_toleransi') ?? 'persen'),
             );
         } catch (DomainException $e) {
             return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
