@@ -416,6 +416,25 @@ class PlpController extends Controller
         ]));
     }
 
+    public function laporan(Request $request): View
+    {
+        $filter = [
+            'dari' => $request->query('dari'),
+            'sampai' => $request->query('sampai'),
+        ];
+
+        $dataLaporan = $this->layananRekap->laporanPengadaan($filter);
+
+        return view('plp.laporan', $this->gabungkanDataTampilan([
+            'title' => 'Laporan Pengadaan Bahan',
+            'activeKey' => 'plp_laporan',
+            'filter' => $filter,
+            'daftarPengajuan' => $dataLaporan['daftar_pengajuan'],
+            'totalKeseluruhan' => $dataLaporan['total_keseluruhan'],
+            'daftarMencukupi' => $dataLaporan['daftar_mencukupi'],
+        ]));
+    }
+
     /**
      * Menambahkan metadata layout standar role PLP ke data view.
      *

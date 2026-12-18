@@ -51,4 +51,5 @@ Route::middleware(['auth', 'role:plp'])
 
         // Tugas 6: Rekap Pengajuan & Pembelian
         Route::get('/rekap', [PlpController::class, 'rekap'])->name('rekap');
+        Route::get('/laporan', [PlpController::class, 'laporan'])->name('laporan');
     });

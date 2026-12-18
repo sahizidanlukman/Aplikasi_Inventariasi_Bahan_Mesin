@@ -11,7 +11,16 @@ class LayananRekapPlp
     public const PER_HALAMAN = 15;
 
     public const STATUS_DOSEN = ['menunggu', 'disetujui', 'ditolak'];
-    public const STATUS_PLP = ['menunggu', 'disetujui', 'ditolak', 'dipesan', 'selesai'];
+    public const STATUS_PLP = [
+        'menunggu',
+        'menunggu_kajur',
+        'ditolak_kalab',
+        'disetujui',
+        'ditolak',
+        'mencukupi',
+        'dipesan',
+        'selesai',
+    ];
     public const STATUS_PEMBELIAN = ['dipesan', 'selesai'];
 
     /**
@@ -106,12 +115,11 @@ class LayananRekapPlp
 
         $hasil = $this->halamani($kueri, $halaman, ['pp.*'], 'pp.tanggal_pengajuan', 'pp.id_pengajuan_plp');
 
-        // Bahan dikaitkan lewat pengajuan dosen yang direkap pengajuan PLP ini.
-        $barang = DB::table('pengajuan_dosen as pd')
-            ->join('detail_pengajuan_dosen as dpd', 'dpd.id_pengajuan_dosen', '=', 'pd.id_pengajuan_dosen')
+        // Bahan dikaitkan lewat detail_pengajuan_dosen.id_pengajuan_plp.
+        $barang = DB::table('detail_pengajuan_dosen as dpd')
             ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
-            ->whereIn('pd.id_pengajuan_plp', $hasil['data']->pluck('id_pengajuan_plp'))
-            ->select('pd.id_pengajuan_plp', 'b.nama', 'b.satuan')
+            ->whereIn('dpd.id_pengajuan_plp', $hasil['data']->pluck('id_pengajuan_plp'))
+            ->select('dpd.id_pengajuan_plp', 'b.nama', 'b.satuan')
             ->distinct()
             ->get()
             ->groupBy('id_pengajuan_plp');
@@ -221,6 +229,126 @@ class LayananRekapPlp
             'total' => $total,
             'halaman' => $halaman,
             'jumlah_halaman' => $jumlahHalaman,
+        ];
+    }
+
+    /**
+     * Data untuk halaman Laporan Pengadaan (/plp/laporan).
+     *
+     * @param  array<string, string|null>  $filter
+     * @return array{daftar_pengajuan: Collection<int, array<string, mixed>>, total_keseluruhan: float, daftar_mencukupi: Collection<int, array<string, mixed>>}
+     */
+    public function laporanPengadaan(array $filter): array
+    {
+        $kueri = DB::table('pengajuan_plp as pp')
+            ->where('pp.jenis_pengajuan', 'pengadaan_2smt')
+            ->orderByDesc('pp.tanggal_pengajuan')
+            ->orderByDesc('pp.id_pengajuan_plp');
+
+        $this->terapkanTanggal($kueri, 'pp.tanggal_pengajuan', $filter);
+
+        $pengajuans = $kueri->get();
+
+        $detail = DB::table('detail_pengajuan_dosen as dpd')
+            ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
+            ->whereIn('dpd.id_pengajuan_plp', $pengajuans->pluck('id_pengajuan_plp'))
+            ->select([
+                'dpd.id_pengajuan_plp',
+                'b.kode_barang',
+                'b.nama',
+                'b.satuan',
+                'b.satuan_pakai',
+                'b.ukuran_pcs',
+                'b.stok',
+                'b.minimum',
+                'dpd.jumlah_diminta',
+            ])
+            ->get()
+            ->groupBy('id_pengajuan_plp');
+
+        $totalKeseluruhan = 0.0;
+
+        $daftarPengajuan = $pengajuans->map(function (object $pp) use ($detail, &$totalKeseluruhan): array {
+            $barisDetail = $detail->get($pp->id_pengajuan_plp, collect());
+            $pertama = $barisDetail->first();
+            $totalPakai = (int) $barisDetail->sum('jumlah_diminta');
+            $faktor = ($pertama && ! empty($pertama->satuan_pakai) && $pertama->satuan_pakai !== $pertama->satuan && (float) ($pertama->ukuran_pcs ?? 0) > 0)
+                ? (float) $pertama->ukuran_pcs
+                : 1.0;
+            $dibutuhkanBeli = $totalPakai / $faktor;
+
+            $pesan = (int) ($pp->pesan ?? 0);
+            $tambahan = (int) ($pp->pesan_tambahan ?? 0);
+            $rencanaBeli = $pesan + $tambahan;
+            $hargaSatuan = $pp->harga_satuan !== null ? (float) $pp->harga_satuan : null;
+            $totalHarga = $hargaSatuan !== null ? $rencanaBeli * $hargaSatuan : null;
+
+            if ($totalHarga !== null) {
+                $totalKeseluruhan += $totalHarga;
+            }
+
+            return [
+                'id_pengajuan_plp' => $pp->id_pengajuan_plp,
+                'tanggal_pengajuan' => $pp->tanggal_pengajuan,
+                'nama_barang' => $pertama->nama ?? '-',
+                'kode_barang' => $pertama->kode_barang ?? '-',
+                'satuan' => $pertama->satuan ?? 'unit',
+                'stok' => (int) ($pertama->stok ?? 0),
+                'minimum' => (int) ($pertama->minimum ?? 0),
+                'dibutuhkan_beli' => $dibutuhkanBeli,
+                'rencana_beli' => $rencanaBeli,
+                'harga_satuan' => $hargaSatuan,
+                'total_harga' => $totalHarga,
+                'status' => $pp->status,
+            ];
+        });
+
+        $usulanTerbuka = DB::table('detail_pengajuan_dosen as dpd')
+            ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
+            ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
+            ->where('pd.status', 'disetujui')
+            ->where('pd.jenis_pengajuan', 'usulan_2smt')
+            ->whereNull('dpd.id_pengajuan_plp')
+            ->select([
+                'b.kode_barang',
+                'b.nama',
+                'b.satuan',
+                'b.satuan_pakai',
+                'b.ukuran_pcs',
+                'b.stok',
+                'b.minimum',
+                'dpd.jumlah_diminta',
+            ])
+            ->get()
+            ->groupBy('kode_barang');
+
+        $daftarMencukupi = $usulanTerbuka->map(function (Collection $kelompok): ?array {
+            $pertama = $kelompok->first();
+            $totalPakai = (int) $kelompok->sum('jumlah_diminta');
+            $faktor = (! empty($pertama->satuan_pakai) && $pertama->satuan_pakai !== $pertama->satuan && (float) ($pertama->ukuran_pcs ?? 0) > 0)
+                ? (float) $pertama->ukuran_pcs
+                : 1.0;
+            $totalBeli = $totalPakai / $faktor;
+            [, $kebutuhan] = \App\Support\UiHelper::kebutuhan(1, $totalBeli, 10, (int) $pertama->stok, (int) $pertama->minimum);
+
+            if ($kebutuhan > 0) {
+                return null;
+            }
+
+            return [
+                'kode_barang' => $pertama->kode_barang,
+                'nama' => $pertama->nama,
+                'satuan' => $pertama->satuan,
+                'stok' => (int) $pertama->stok,
+                'minimum' => (int) $pertama->minimum,
+                'dibutuhkan_beli' => $totalBeli,
+            ];
+        })->filter()->values();
+
+        return [
+            'daftar_pengajuan' => $daftarPengajuan,
+            'total_keseluruhan' => $totalKeseluruhan,
+            'daftar_mencukupi' => $daftarMencukupi,
         ];
     }
 }

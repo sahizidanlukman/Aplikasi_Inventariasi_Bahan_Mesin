@@ -170,6 +170,7 @@ class UiHelper
                     'plp_pengajuan' => ['label' => 'Pengajuan Pengadaan 2 Smt', 'route' => 'plp.pengajuan'],
                     'plp_pembelian' => ['label' => 'Pembelian / Pengadaan', 'route' => 'plp.pembelian'],
                     'plp_rekap' => ['label' => 'Rekap Pengajuan & Beli', 'route' => 'plp.rekap'],
+                    'plp_laporan' => ['label' => 'Laporan Pengadaan', 'route' => 'plp.laporan'],
                 ],
                 'VERIFIKASI & OPNAME' => [
                     'plp_cek_barang' => ['label' => 'Cek Barang & Opname', 'route' => 'plp.cek_barang'],
@@ -198,7 +199,9 @@ class UiHelper
             $lowCount = Barang::whereColumn('stok', '<', 'minimum')->count();
             $waitDosen = PengajuanDosen::where('status', 'menunggu')->count();
             $waitKalab = PengajuanPlp::where('status', 'menunggu')->count();
-            $readyBeli = PengajuanPlp::where('status', 'disetujui')->where('pesan', '>', 0)->count();
+            $readyBeli = PengajuanPlp::where('status', 'disetujui')
+                ->whereRaw('(COALESCE(pesan, 0) + COALESCE(pesan_tambahan, 0)) > 0')
+                ->count();
             $waitOpname = StockOpname::where('status', 'menunggu_cek_plp')->count();
             $waitMhs = PermintaanMhs::where('status', 'menunggu')->count();
 
