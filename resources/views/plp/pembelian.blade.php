@@ -109,6 +109,7 @@
                         <th>Pengajuan</th>
                         <th>Tanggal Pembelian</th>
                         <th>Bahan Dibeli</th>
+                        <th>Harga &amp; Total</th>
                         <th>Barang Diterima</th>
                     </tr>
                 </thead>
@@ -122,6 +123,14 @@
                                 @foreach ($pm['detail'] as $d)
                                     <div>{{ $d->nama }}: <strong>{{ $d->jumlah_dibeli }}</strong> {{ $d->satuan }}</div>
                                 @endforeach
+                            </td>
+                            <td>
+                                @if ($pm['harga_satuan'] !== null)
+                                    Rp {{ number_format($pm['harga_satuan'], 0, ',', '.') }}<br>
+                                    <small class="muted">Total: <strong>Rp {{ number_format($pm['total_harga'], 0, ',', '.') }}</strong></small>
+                                @else
+                                    <span class="muted">-</span>
+                                @endif
                             </td>
                             <td>
                                 <form method="post" action="{{ route('plp.pembelian.terima', $pm['id_pembelian']) }}"
@@ -154,6 +163,7 @@
                         <th>Dibeli</th>
                         <th>Diterima</th>
                         <th>Bahan</th>
+                        <th>Harga &amp; Total</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -167,6 +177,14 @@
                                 @foreach ($pm['detail'] as $d)
                                     <div>{{ $d->nama }}: {{ $d->jumlah_dibeli }} {{ $d->satuan }}</div>
                                 @endforeach
+                            </td>
+                            <td>
+                                @if ($pm['harga_satuan'] !== null)
+                                    Rp {{ number_format($pm['harga_satuan'], 0, ',', '.') }}<br>
+                                    <small class="muted">Total: <strong>Rp {{ number_format($pm['total_harga'], 0, ',', '.') }}</strong></small>
+                                @else
+                                    <span class="muted">-</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

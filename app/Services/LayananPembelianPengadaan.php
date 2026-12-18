@@ -201,7 +201,7 @@ class LayananPembelianPengadaan
     {
         $kueri = DB::table('pembelian as pm')
             ->join('pengajuan_plp as pp', 'pp.id_pengajuan_plp', '=', 'pm.id_pengajuan_plp')
-            ->select('pm.*', 'pp.pesan', 'pp.status as status_pengajuan')
+            ->select('pm.*', 'pp.pesan', 'pp.status as status_pengajuan', 'pp.harga_satuan')
             ->orderByDesc('pm.tanggal_pembelian')
             ->orderByDesc('pm.id_pembelian');
 
@@ -222,13 +222,21 @@ class LayananPembelianPengadaan
             ->get()
             ->groupBy('id_pembelian');
 
-        return $daftar->map(fn (object $pm): array => [
-            'id_pembelian' => $pm->id_pembelian,
-            'id_pengajuan_plp' => $pm->id_pengajuan_plp,
-            'tanggal_pembelian' => $pm->tanggal_pembelian,
-            'tanggal_diterima' => $pm->tanggal_diterima,
-            'detail' => $detail->get($pm->id_pembelian, collect()),
-        ])->values();
+        return $daftar->map(function (object $pm) use ($detail): array {
+            $detailBaris = $detail->get($pm->id_pembelian, collect());
+            $hargaSatuan = $pm->harga_satuan !== null ? (float) $pm->harga_satuan : null;
+            $totalUnit = (int) $detailBaris->sum('jumlah_dibeli');
+
+            return [
+                'id_pembelian' => $pm->id_pembelian,
+                'id_pengajuan_plp' => $pm->id_pengajuan_plp,
+                'tanggal_pembelian' => $pm->tanggal_pembelian,
+                'tanggal_diterima' => $pm->tanggal_diterima,
+                'harga_satuan' => $hargaSatuan,
+                'total_harga' => $hargaSatuan !== null ? $totalUnit * $hargaSatuan : null,
+                'detail' => $detailBaris,
+            ];
+        })->values();
     }
 
     private function buatIdBaru(): string
