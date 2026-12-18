@@ -182,6 +182,15 @@ class UiHelper
             ];
         }
 
+                if ($roleKey === 'mahasiswa') {
+            return [
+                'PENGAMBILAN PRAKTIKUM' => [
+                    'mahasiswa_permintaan' => ['label' => 'Katalog & Permintaan Bahan', 'route' => 'mahasiswa.permintaan'],
+                    'mahasiswa_riwayat' => ['label' => 'Riwayat Permintaan', 'route' => 'mahasiswa.riwayat'],
+                ],
+            ];
+        }
+
         return [];
     }
 
