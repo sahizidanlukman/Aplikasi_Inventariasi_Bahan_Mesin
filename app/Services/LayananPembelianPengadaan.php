@@ -16,28 +16,34 @@ class LayananPembelianPengadaan
      */
     public function ambilSiapDibeli(): Collection
     {
-        return PengajuanPlp::with('pengajuanDosens.barangs')
-            ->where('status', 'disetujui')
-            ->where('pesan', '>', 0)
+        return PengajuanPlp::where('status', 'disetujui')
+            ->whereRaw('(COALESCE(pesan, 0) + COALESCE(pesan_tambahan, 0)) > 0')
             ->whereDoesntHave('pembelians')
             ->orderBy('tanggal_persetujuan')
             ->orderBy('id_pengajuan_plp')
             ->get()
             ->map(function (PengajuanPlp $pengajuan): array {
                 $barangs = $this->kumpulkanBarang($pengajuan);
+                $pesan = (int) ($pengajuan->pesan ?? 0);
+                $tambahan = (int) ($pengajuan->pesan_tambahan ?? 0);
+                $jumlahTotal = $pesan + $tambahan;
+                $hargaSatuan = $pengajuan->harga_satuan !== null ? (float) $pengajuan->harga_satuan : null;
 
                 return [
                     'id_pengajuan_plp' => $pengajuan->id_pengajuan_plp,
                     'tanggal_persetujuan' => $pengajuan->tanggal_persetujuan,
-                    'pesan' => (int) $pengajuan->pesan,
+                    'pesan' => $pesan,
+                    'pesan_tambahan' => $tambahan,
+                    'jumlah_total' => $jumlahTotal,
+                    'harga_satuan' => $hargaSatuan,
+                    'total_harga' => $hargaSatuan !== null ? $jumlahTotal * $hargaSatuan : null,
                     'catatan' => $pengajuan->catatan,
                     'barang' => $barangs->map(fn (array $b): array => [
                         'kode_barang' => $b['kode_barang'],
                         'nama' => $b['nama'],
                         'ukuran' => $b['ukuran'],
                         'satuan' => $b['satuan'],
-                        // Satu bahan: default = jumlah pesan. Banyak bahan: default = total permintaan masing-masing.
-                        'jumlah_awal' => $barangs->count() === 1 ? (int) $pengajuan->pesan : $b['total_diminta'],
+                        'jumlah_awal' => $barangs->count() === 1 ? $jumlahTotal : $b['total_diminta'],
                     ])->values()->all(),
                 ];
             })
@@ -166,15 +172,24 @@ class LayananPembelianPengadaan
      */
     private function kumpulkanBarang(PengajuanPlp $pengajuan): Collection
     {
-        return $pengajuan->pengajuanDosens
-            ->flatMap(fn ($pd) => $pd->barangs)
+        return DB::table('detail_pengajuan_dosen as dpd')
+            ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
+            ->where('dpd.id_pengajuan_plp', $pengajuan->id_pengajuan_plp)
+            ->select([
+                'b.kode_barang',
+                'b.nama',
+                'b.ukuran',
+                'b.satuan',
+                'dpd.jumlah_diminta',
+            ])
+            ->get()
             ->groupBy('kode_barang')
             ->map(fn (Collection $kelompok): array => [
                 'kode_barang' => $kelompok->first()->kode_barang,
                 'nama' => $kelompok->first()->nama,
                 'ukuran' => $kelompok->first()->ukuran,
                 'satuan' => $kelompok->first()->satuan,
-                'total_diminta' => (int) $kelompok->sum(fn ($b) => $b->pivot->jumlah_diminta),
+                'total_diminta' => (int) $kelompok->sum('jumlah_diminta'),
             ])
             ->values();
     }

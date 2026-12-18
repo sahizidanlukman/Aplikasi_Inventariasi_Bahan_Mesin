@@ -36,7 +36,15 @@
                 <strong>{{ $p['id_pengajuan_plp'] }}</strong>
                 <span class="chip ok">DISETUJUI</span><br>
                 <small class="muted">
-                    Disetujui {{ $p['tanggal_persetujuan'] ?? '-' }} &middot; jumlah pesan {{ $p['pesan'] }}
+                    Disetujui {{ $p['tanggal_persetujuan'] ?? '-' }}
+                    &middot; pesan {{ $p['pesan'] }}
+                    @if ($p['pesan_tambahan'] > 0)
+                        + {{ $p['pesan_tambahan'] }} tambahan Kalab = <strong>{{ $p['jumlah_total'] }}</strong>
+                    @endif
+                    @if ($p['harga_satuan'] !== null)
+                        &middot; Harga: Rp {{ number_format($p['harga_satuan'], 0, ',', '.') }}
+                        &middot; Total: <strong>Rp {{ number_format($p['total_harga'], 0, ',', '.') }}</strong>
+                    @endif
                 </small>
                 @if ($p['catatan'])
                     <br><small class="muted">{{ $p['catatan'] }}</small>
