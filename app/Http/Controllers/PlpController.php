@@ -237,8 +237,9 @@ class PlpController extends Controller
                 $request->validated('kode_barang'),
                 (float) $request->validated('toleransi'),
                 (int) $request->validated('minimum_baru'),
-                $request->validated('catatan'),
+                (float) $request->validated('harga_satuan'),
                 $request->user()->plp->nip,
+                $request->validated('catatan'),
             );
         } catch (DomainException $e) {
             return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());

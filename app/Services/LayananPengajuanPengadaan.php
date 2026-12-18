@@ -17,7 +17,8 @@ class LayananPengajuanPengadaan
     public const TOLERANSI_AWAL = 10;
 
     /**
-     * Barang yang punya usulan dosen disetujui dan belum diajukan ke Kalab.
+     * Barang yang punya usulan dosen disetujui dan belum diajukan ke Kalab,
+     * dikelompokkan per kode_barang.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -25,49 +26,153 @@ class LayananPengajuanPengadaan
     {
         $baris = $this->kueriUsulanBelumDiajukan()
             ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
+            ->join('dosen as d', 'd.nip', '=', 'pd.nip_dosen')
+            ->join('user as u', 'u.id_user', '=', 'd.id_user')
+            ->leftJoin('master_matkul as mk', 'mk.kode', '=', 'pd.kode_matkul')
             ->select([
-                'b.kode_barang', 'b.nama', 'b.ukuran', 'b.satuan', 'b.stok', 'b.minimum',
-                'pd.id_pengajuan_dosen', 'dpd.jumlah_diminta',
+                'b.kode_barang',
+                'b.nama',
+                'b.ukuran',
+                'b.satuan',
+                'b.satuan_pakai',
+                'b.ukuran_pcs',
+                'b.stok',
+                'b.minimum',
+                'b.harga_satuan',
+                'pd.id_pengajuan_dosen',
+                'pd.kelas',
+                'pd.jml_mhs',
+                'dpd.jumlah_diminta',
+                'u.nama as nama_dosen',
+                'mk.nama as nama_matkul',
+                'pd.kode_matkul',
             ])
             ->orderBy('b.nama')
+            ->orderBy('pd.id_pengajuan_dosen')
             ->get();
 
-        return $baris->groupBy('kode_barang')->map(function (Collection $kelompok): array {
-            $pertama = $kelompok->first();
-            $totalPermintaan = (int) $kelompok->sum('jumlah_diminta');
+        $kodeBarangTambahan = $this->ambilKodeBarangDenganPengajuanAktif();
 
-            [, $pengajuan] = $this->hitung(
-                $totalPermintaan,
+        return $baris->groupBy('kode_barang')->map(function (Collection $kelompok) use ($kodeBarangTambahan): array {
+            $pertama = $kelompok->first();
+            $totalPermintaanPakai = (int) $kelompok->sum('jumlah_diminta');
+            $faktorKonversi = $this->hitungFaktorKonversi($pertama);
+            $totalPermintaanBeli = $totalPermintaanPakai / $faktorKonversi;
+
+            [, $pesanAwal] = $this->hitung(
+                $totalPermintaanBeli,
                 self::TOLERANSI_AWAL,
                 (int) $pertama->stok,
                 (int) $pertama->minimum
             );
+
+            $hargaSatuan = $pertama->harga_satuan !== null ? (float) $pertama->harga_satuan : null;
+            $satuanPakai = $pertama->satuan_pakai ?: $pertama->satuan;
 
             return [
                 'kode_barang' => $pertama->kode_barang,
                 'nama' => $pertama->nama,
                 'ukuran' => $pertama->ukuran,
                 'satuan' => $pertama->satuan,
+                'satuan_pakai' => $satuanPakai,
+                'faktor_konversi' => $faktorKonversi,
                 'stok' => (int) $pertama->stok,
                 'minimum' => (int) $pertama->minimum,
-                'total_permintaan' => $totalPermintaan,
-                'jumlah_pengajuan_dosen' => $kelompok->pluck('id_pengajuan_dosen')->unique()->count(),
-                'pesan_awal' => $pengajuan,
+                'harga_satuan' => $hargaSatuan,
+                'total_permintaan_pakai' => $totalPermintaanPakai,
+                'total_permintaan_beli' => $totalPermintaanBeli,
+                'pesan_awal' => $pesanAwal,
+                'mencukupi' => $pesanAwal === 0,
+                'total_harga_awal' => $hargaSatuan !== null ? $pesanAwal * $hargaSatuan : null,
+                'is_tambahan' => $kodeBarangTambahan->contains($pertama->kode_barang),
+                'rincian_dosen' => $kelompok->map(fn (object $item): array => [
+                    'id_pengajuan_dosen' => $item->id_pengajuan_dosen,
+                    'nama_dosen' => $item->nama_dosen,
+                    'matkul' => $item->nama_matkul ?? $item->kode_matkul,
+                    'kelas' => $item->kelas ?? '-',
+                    'jml_mhs' => (int) ($item->jml_mhs ?? 0),
+                    'jumlah_diminta' => (int) $item->jumlah_diminta,
+                    'satuan_pakai' => $satuanPakai,
+                ])->values(),
             ];
         })->values();
     }
 
     /**
-     * @return Collection<int, PengajuanPlp>
+     * @return Collection<int, array<string, mixed>>
      */
     public function ambilRiwayat(): Collection
     {
-        return PengajuanPlp::with('pengajuanDosens.barangs')
-            ->where('jenis_pengajuan', self::JENIS_PENGAJUAN_PLP)
+        $daftarPengajuan = PengajuanPlp::where('jenis_pengajuan', self::JENIS_PENGAJUAN_PLP)
             ->orderByDesc('tanggal_pengajuan')
             ->orderByDesc('id_pengajuan_plp')
-            ->limit(20)
+            ->limit(25)
             ->get();
+
+        if ($daftarPengajuan->isEmpty()) {
+            return collect();
+        }
+
+        $detailTertaut = DB::table('detail_pengajuan_dosen as dpd')
+            ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
+            ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
+            ->join('dosen as d', 'd.nip', '=', 'pd.nip_dosen')
+            ->join('user as u', 'u.id_user', '=', 'd.id_user')
+            ->leftJoin('master_matkul as mk', 'mk.kode', '=', 'pd.kode_matkul')
+            ->whereIn('dpd.id_pengajuan_plp', $daftarPengajuan->pluck('id_pengajuan_plp'))
+            ->select([
+                'dpd.id_pengajuan_plp',
+                'b.kode_barang',
+                'b.nama as nama_barang',
+                'b.satuan',
+                'b.satuan_pakai',
+                'pd.id_pengajuan_dosen',
+                'pd.kelas',
+                'pd.jml_mhs',
+                'dpd.jumlah_diminta',
+                'u.nama as nama_dosen',
+                'mk.nama as nama_matkul',
+                'pd.kode_matkul',
+            ])
+            ->get()
+            ->groupBy('id_pengajuan_plp');
+
+        return $daftarPengajuan->map(function (PengajuanPlp $pp) use ($detailTertaut): array {
+            $detail = $detailTertaut->get($pp->id_pengajuan_plp, collect());
+            $pertama = $detail->first();
+            $pesan = (int) ($pp->pesan ?? 0);
+            $tambahan = (int) ($pp->pesan_tambahan ?? 0);
+            $hargaSatuan = $pp->harga_satuan !== null ? (float) $pp->harga_satuan : null;
+            $totalHarga = $hargaSatuan !== null ? ($pesan + $tambahan) * $hargaSatuan : null;
+
+            return [
+                'id_pengajuan_plp' => $pp->id_pengajuan_plp,
+                'tanggal_pengajuan' => $pp->tanggal_pengajuan,
+                'kode_barang' => $pertama->kode_barang ?? '-',
+                'nama_barang' => $pertama->nama_barang ?? '-',
+                'satuan' => $pertama->satuan ?? 'unit',
+                'stok_saat_itu' => (int) ($pp->stok_saat_itu ?? 0),
+                'minimum_baru' => (int) ($pp->minimum_baru ?? 0),
+                'pesan' => $pesan,
+                'pesan_tambahan' => $tambahan,
+                'harga_satuan' => $hargaSatuan,
+                'total_harga' => $totalHarga,
+                'status' => $pp->status,
+                'keputusan_kajur' => $pp->keputusan_kajur,
+                'catatan' => $pp->catatan,
+                'catatan_kalab' => $pp->catatan_kalab,
+                'catatan_kajur' => $pp->catatan_kajur,
+                'rincian_dosen' => $detail->map(fn (object $item): array => [
+                    'id_pengajuan_dosen' => $item->id_pengajuan_dosen,
+                    'nama_dosen' => $item->nama_dosen,
+                    'matkul' => $item->nama_matkul ?? $item->kode_matkul,
+                    'kelas' => $item->kelas ?? '-',
+                    'jml_mhs' => (int) ($item->jml_mhs ?? 0),
+                    'jumlah_diminta' => (int) $item->jumlah_diminta,
+                    'satuan_pakai' => $item->satuan_pakai ?: $item->satuan,
+                ])->values(),
+            ];
+        });
     }
 
     /**
@@ -79,72 +184,100 @@ class LayananPengajuanPengadaan
 
         return [
             'kandidat' => $jumlahKandidat,
-            'menunggu' => (clone $dasar)->where('status', 'menunggu')->count(),
+            'menunggu' => (clone $dasar)->whereIn('status', ['menunggu', 'menunggu_kajur'])->count(),
             'disetujui' => (clone $dasar)->whereIn('status', ['disetujui', 'dipesan', 'selesai'])->count(),
-            'ditolak' => (clone $dasar)->where('status', 'ditolak')->count(),
+            'ditolak' => (clone $dasar)->whereIn('status', ['ditolak_kalab', 'ditolak'])->count(),
         ];
     }
 
     /**
-     * Rumus: ceil((Total Permintaan - Sisa Stok) + Stok Minimum + Toleransi Gagal Potong).
+     * Rumus: ceil((total_beli - stok) + minimum + total_beli * toleransi%).
      *
-     * @return array{0:int,1:int,2:int,3:int} [kebutuhanKotor, pengajuan, totalPermintaan, gagalPotong]
+     * @return array{0:int,1:int,2:int,3:int}
      */
-    public function hitung(int $totalPermintaan, float $toleransiPersen, int $stok, int $minimum): array
+    public function hitung(float $totalPermintaanBeli, float $toleransiPersen, int $stok, int $minimum): array
     {
-        return UiHelper::kebutuhan($totalPermintaan, 1.0, $toleransiPersen, $stok, $minimum);
+        return UiHelper::kebutuhan(1, $totalPermintaanBeli, $toleransiPersen, $stok, $minimum);
     }
 
     public function ajukan(
         string $kodeBarang,
         float $toleransiPersen,
         int $minimumBaru,
-        ?string $catatanPlp,
-        string $nipPlp
+        float $hargaSatuan,
+        string $nipPlp,
+        ?string $catatan = null
     ): PengajuanPlp {
-        return DB::transaction(function () use ($kodeBarang, $toleransiPersen, $minimumBaru, $catatanPlp, $nipPlp) {
-            $usulan = $this->kueriUsulanBelumDiajukan()
-                ->where('dpd.kode_barang', $kodeBarang)
+        return DB::transaction(function () use ($kodeBarang, $toleransiPersen, $minimumBaru, $hargaSatuan, $nipPlp, $catatan): PengajuanPlp {
+            $barang = Barang::where('kode_barang', $kodeBarang)
                 ->lockForUpdate()
-                ->get(['pd.id_pengajuan_dosen', 'dpd.jumlah_diminta']);
+                ->firstOrFail();
 
-            if ($usulan->isEmpty()) {
-                throw new DomainException('Tidak ada usulan dosen yang menunggu pengadaan untuk bahan ini (mungkin sudah diajukan).');
+            $barisUsulan = $this->kueriUsulanBelumDiajukan()
+                ->where('dpd.kode_barang', $kodeBarang)
+                ->select(['dpd.id_pengajuan_dosen', 'dpd.jumlah_diminta'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($barisUsulan->isEmpty()) {
+                throw new DomainException("Tidak ada usulan dosen yang menunggu untuk {$barang->nama}.");
             }
 
-            $barang = Barang::where('kode_barang', $kodeBarang)->lockForUpdate()->firstOrFail();
-            $totalPermintaan = (int) $usulan->sum('jumlah_diminta');
-            $stokSaatIni = (int) $barang->stok;
+            $totalPakai = (int) $barisUsulan->sum('jumlah_diminta');
+            $faktorKonversi = $this->hitungFaktorKonversi($barang);
+            $totalBeli = $totalPakai / $faktorKonversi;
 
-            [, $jumlahPesan] = $this->hitung($totalPermintaan, $toleransiPersen, $stokSaatIni, $minimumBaru);
+            [, $jumlahPesan] = $this->hitung($totalBeli, $toleransiPersen, (int) $barang->stok, $minimumBaru);
 
             if ($jumlahPesan <= 0) {
-                throw new DomainException("Stok {$barang->nama} sudah mencukupi, tidak perlu pengadaan.");
+                throw new DomainException("Stok {$barang->nama} sudah mencukupi kebutuhan, tidak perlu diajukan.");
             }
 
-            $catatan = "Pengadaan 2 semester {$barang->nama} ({$totalPermintaan} total permintaan"
-                . " + toleransi gagal potong {$toleransiPersen}% + stok min {$minimumBaru} - sisa {$stokSaatIni})";
-            if ($catatanPlp) {
-                $catatan .= '. ' . $catatanPlp;
-            }
+            $hariIni = now()->toDateString();
+
+            $barang->update([
+                'minimum' => $minimumBaru,
+                'harga_satuan' => $hargaSatuan,
+                'harga_diperbarui' => $hariIni,
+            ]);
+
+            $ringkasanHitungan = sprintf(
+                '%s: %d %s (%.2f %s), tol %s%%, stok %d, min %d -> pesan %d %s',
+                $barang->nama,
+                $totalPakai,
+                $barang->satuanPakai(),
+                $totalBeli,
+                $barang->satuan,
+                rtrim(rtrim(number_format($toleransiPersen, 2, '.', ''), '0'), '.'),
+                (int) $barang->stok,
+                $minimumBaru,
+                $jumlahPesan,
+                $barang->satuan
+            );
+
+            $catatanFinal = $catatan ? "{$ringkasanHitungan}. {$catatan}" : $ringkasanHitungan;
 
             $pengajuanPlp = PengajuanPlp::create([
                 'id_pengajuan_plp' => $this->buatIdBaru(),
                 'nip_plp' => $nipPlp,
                 'nip_kalab' => null,
-                'tanggal_pengajuan' => now()->toDateString(),
+                'tanggal_pengajuan' => $hariIni,
                 'jenis_pengajuan' => self::JENIS_PENGAJUAN_PLP,
                 'minimum_baru' => $minimumBaru,
-                'stok_saat_itu' => $stokSaatIni,
+                'stok_saat_itu' => (int) $barang->stok,
                 'pesan' => $jumlahPesan,
+                'harga_satuan' => $hargaSatuan,
+                'pesan_tambahan' => 0,
                 'status' => 'menunggu',
                 'status_persetujuan' => null,
                 'tanggal_persetujuan' => null,
-                'catatan' => $catatan,
+                'catatan' => $catatanFinal,
             ]);
 
-            DB::table('pengajuan_dosen')
-                ->whereIn('id_pengajuan_dosen', $usulan->pluck('id_pengajuan_dosen')->unique())
+            DB::table('detail_pengajuan_dosen')
+                ->whereIn('id_pengajuan_dosen', $barisUsulan->pluck('id_pengajuan_dosen'))
+                ->where('kode_barang', $kodeBarang)
+                ->whereNull('id_pengajuan_plp')
                 ->update(['id_pengajuan_plp' => $pengajuanPlp->id_pengajuan_plp]);
 
             return $pengajuanPlp;
@@ -157,20 +290,40 @@ class LayananPengajuanPengadaan
             ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
             ->where('pd.status', 'disetujui')
             ->where('pd.jenis_pengajuan', self::JENIS_USULAN_DOSEN)
-            ->whereNull('pd.id_pengajuan_plp');
+            ->whereNull('dpd.id_pengajuan_plp');
+    }
+
+    private function hitungFaktorKonversi(object $barang): float
+    {
+        if (
+            ! empty($barang->satuan_pakai)
+            && $barang->satuan_pakai !== $barang->satuan
+            && (float) ($barang->ukuran_pcs ?? 0) > 0
+        ) {
+            return (float) $barang->ukuran_pcs;
+        }
+
+        return 1.0;
+    }
+
+    private function ambilKodeBarangDenganPengajuanAktif(): Collection
+    {
+        return DB::table('detail_pengajuan_dosen as dpd')
+            ->join('pengajuan_plp as pp', 'pp.id_pengajuan_plp', '=', 'dpd.id_pengajuan_plp')
+            ->whereNotIn('pp.status', ['selesai', 'ditolak', 'ditolak_kalab', 'mencukupi'])
+            ->distinct()
+            ->pluck('dpd.kode_barang');
     }
 
     private function buatIdBaru(): string
     {
         $awalan = 'PPLP-' . now()->format('Y') . '-';
-
-        $terakhir = DB::table('pengajuan_plp')
-            ->where('id_pengajuan_plp', 'like', $awalan . '%')
+        $terakhir = PengajuanPlp::where('id_pengajuan_plp', 'like', $awalan . '%')
             ->lockForUpdate()
             ->max('id_pengajuan_plp');
 
-        $urutan = $terakhir ? ((int) substr($terakhir, -3)) + 1 : 1;
+        $urut = $terakhir ? ((int) substr($terakhir, strlen($awalan))) + 1 : 1;
 
-        return $awalan . str_pad((string) $urutan, 3, '0', STR_PAD_LEFT);
+        return $awalan . str_pad((string) $urut, 3, '0', STR_PAD_LEFT);
     }
 }

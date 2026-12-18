@@ -801,9 +801,8 @@ class LayananInventarisPlp
     private function ambilPetaPengadaanAktifPerBarang(): Collection
     {
         return DB::table('detail_pengajuan_dosen as dpd')
-            ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
-            ->join('pengajuan_plp as pplp', 'pplp.id_pengajuan_plp', '=', 'pd.id_pengajuan_plp')
-            ->whereIn('pplp.status', ['menunggu', 'disetujui', 'dipesan'])
+            ->join('pengajuan_plp as pplp', 'pplp.id_pengajuan_plp', '=', 'dpd.id_pengajuan_plp')
+            ->whereIn('pplp.status', ['menunggu', 'menunggu_kajur', 'disetujui', 'dipesan'])
             ->select([
                 'dpd.kode_barang',
                 'pplp.id_pengajuan_plp',

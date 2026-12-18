@@ -20,6 +20,7 @@ class AjukanPengadaanRequest extends FormRequest
             'kode_barang' => ['required', 'string', 'exists:barang,kode_barang'],
             'toleransi' => ['required', 'numeric', 'min:0', 'max:100'],
             'minimum_baru' => ['required', 'integer', 'min:0'],
+            'harga_satuan' => ['required', 'numeric', 'min:0'],
             'catatan' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -39,6 +40,9 @@ class AjukanPengadaanRequest extends FormRequest
             'minimum_baru.required' => 'Stok minimum wajib diisi.',
             'minimum_baru.integer' => 'Stok minimum harus berupa bilangan bulat.',
             'minimum_baru.min' => 'Stok minimum tidak boleh negatif.',
+            'harga_satuan.required' => 'Harga satuan wajib diisi sebelum mengajukan.',
+            'harga_satuan.numeric' => 'Harga satuan harus berupa angka.',
+            'harga_satuan.min' => 'Harga satuan tidak boleh bernilai negatif.',
         ];
     }
 }
