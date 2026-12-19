@@ -11,16 +11,16 @@
             <strong>{{ str_pad((string) $counts['menunggu'], 2, '0', STR_PAD_LEFT) }}</strong>
         </div>
         <div>
-            <span>Disetujui Kalab</span>
+            <span>Diteruskan ke Kajur</span>
+            <strong>{{ str_pad((string) $counts['menunggu_kajur'], 2, '0', STR_PAD_LEFT) }}</strong>
+        </div>
+        <div>
+            <span>Disetujui Final (Kajur)</span>
             <strong>{{ str_pad((string) $counts['disetujui'], 2, '0', STR_PAD_LEFT) }}</strong>
         </div>
         <div>
-            <span>Ditolak Kalab</span>
-            <strong>{{ str_pad((string) $counts['ditolak'], 2, '0', STR_PAD_LEFT) }}</strong>
-        </div>
-        <div>
-            <span>Sudah Dipesan / Selesai</span>
-            <strong>{{ str_pad((string) $counts['proses'], 2, '0', STR_PAD_LEFT) }}</strong>
+            <span>Ditolak / Sudah Dipesan</span>
+            <strong>{{ str_pad((string) ($counts['ditolak'] + $counts['proses']), 2, '0', STR_PAD_LEFT) }}</strong>
         </div>
     </div>
 
@@ -29,10 +29,13 @@
             Semua <span class="badge">{{ $counts['all'] }}</span>
         </a>
         <a href="{{ route('kalab.approval', ['status' => 'menunggu']) }}" class="{{ $statusFilter === 'menunggu' ? 'on' : '' }}">
-            Menunggu Approval <span class="badge">{{ $counts['menunggu'] }}</span>
+            Menunggu Kalab <span class="badge">{{ $counts['menunggu'] }}</span>
+        </a>
+        <a href="{{ route('kalab.approval', ['status' => 'menunggu_kajur']) }}" class="{{ $statusFilter === 'menunggu_kajur' ? 'on' : '' }}">
+            Menunggu Kajur <span class="badge">{{ $counts['menunggu_kajur'] }}</span>
         </a>
         <a href="{{ route('kalab.approval', ['status' => 'disetujui']) }}" class="{{ $statusFilter === 'disetujui' ? 'on' : '' }}">
-            Disetujui <span class="badge">{{ $counts['disetujui'] }}</span>
+            Disetujui Kajur <span class="badge">{{ $counts['disetujui'] }}</span>
         </a>
         <a href="{{ route('kalab.approval', ['status' => 'ditolak']) }}" class="{{ $statusFilter === 'ditolak' ? 'on' : '' }}">
             Ditolak <span class="badge">{{ $counts['ditolak'] }}</span>
@@ -63,7 +66,7 @@
                     <div>
                         <h3 style="margin:0 0 4px">
                             {{ $item->id_pengajuan_plp }}
-                            <span class="chip {{ $chipClass }}" style="margin-left:6px">{{ strtoupper($item->status) }}</span>
+                            <span class="chip {{ $chipClass }}" style="margin-left:6px">{{ strtoupper(str_replace('_', ' ', $item->status)) }}</span>
                         </h3>
                         <div class="muted" style="font-size:13px">
                             Diajukan oleh <strong>{{ $item->plp?->user?->nama ?? $item->nip_plp }}</strong>
@@ -72,9 +75,12 @@
                         </div>
                     </div>
                     @if($item->tanggal_persetujuan)
+                        @php
+                            $isGoodDecision = in_array((string) $item->status_persetujuan, ['disetujui', 'disetujui_kalab', 'disetujui_kajur'], true);
+                        @endphp
                         <div style="text-align:right;font-size:12.5px">
-                            <span class="chip {{ $item->status_persetujuan === 'disetujui' ? 'ok' : 'bad' }}">
-                                Keputusan: {{ ucfirst((string) $item->status_persetujuan) }}
+                            <span class="chip {{ $isGoodDecision ? 'ok' : 'bad' }}">
+                                Keputusan: {{ ucwords(str_replace('_', ' ', (string) $item->status_persetujuan)) }}
                             </span>
                             <div class="muted" style="margin-top:4px">
                                 {{ $item->tanggal_persetujuan }}
@@ -159,7 +165,7 @@
 
                         <div style="display:flex;gap:10px;flex-wrap:wrap">
                             <button type="submit" name="keputusan" value="disetujui" class="btn">
-                                &#10003; Setujui Pengajuan PLP
+                                &#10003; Setujui &amp; Teruskan ke Kajur
                             </button>
                             <button type="submit"
                                     name="keputusan"

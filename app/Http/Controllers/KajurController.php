@@ -10,8 +10,10 @@ use App\Models\PermintaanMhs;
 use App\Models\StockOpname;
 use App\Models\KategoriBarang;
 use App\Services\KajurExcelService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -26,7 +28,8 @@ class KajurController extends Controller
             'stok_habis' => Barang::where('stok', '<=', 0)->count(),
             'pengajuan_dosen' => PengajuanDosen::count(),
             'pengajuan_plp_total' => PengajuanPlp::count(),
-            'pengajuan_plp_menunggu' => PengajuanPlp::where('status', 'menunggu')->count(),
+            'pengajuan_menunggu_kalab' => PengajuanPlp::where('status', 'menunggu')->count(),
+            'pengajuan_menunggu_kajur' => PengajuanPlp::where('status', 'menunggu_kajur')->count(),
             'pembelian_total' => Pembelian::count(),
             'permintaan_mhs' => PermintaanMhs::count(),
             'opname_menunggu' => StockOpname::where('status', 'menunggu_cek_plp')->count(),
@@ -39,8 +42,9 @@ class KajurController extends Controller
             ->limit(5)
             ->get();
 
-        // 5 pengajuan pengadaan PLP terbaru
+        // 5 pengajuan pengadaan PLP terbaru (prioritaskan yang menunggu keputusan Kajur)
         $pengajuanTerbaru = PengajuanPlp::with(['plp.user', 'kalab.dosen.user'])
+            ->orderByRaw("CASE WHEN status = 'menunggu_kajur' THEN 0 WHEN status = 'menunggu' THEN 1 ELSE 2 END")
             ->orderByDesc('tanggal_pengajuan')
             ->orderByDesc('id_pengajuan_plp')
             ->limit(5)
@@ -61,6 +65,113 @@ class KajurController extends Controller
             'pengajuanTerbaru' => $pengajuanTerbaru,
             'opnameTerbaru' => $opnameTerbaru,
         ]);
+    }
+
+    /**
+     * Halaman Keputusan Final (Decision Maker) Ketua Jurusan terhadap pengajuan pengadaan
+     * yang sudah lolos verifikasi Kepala Lab (`status = menunggu_kajur`).
+     */
+    public function approval(Request $request): View
+    {
+        $statusFilter = (string) $request->query('status', 'all');
+        $validStatuses = ['all', 'menunggu_kajur', 'disetujui', 'ditolak', 'dipesan', 'selesai', 'menunggu'];
+        if (! in_array($statusFilter, $validStatuses, true)) {
+            $statusFilter = 'all';
+        }
+
+        $query = PengajuanPlp::with([
+            'plp.user',
+            'kalab.dosen.user',
+            'pengajuanDosens.dosen.user',
+            'pengajuanDosens.matkul',
+            'pengajuanDosens.barangs',
+        ])
+            ->orderByRaw("CASE WHEN status = 'menunggu_kajur' THEN 0 WHEN status = 'menunggu' THEN 1 ELSE 2 END")
+            ->orderByDesc('tanggal_pengajuan')
+            ->orderByDesc('id_pengajuan_plp');
+
+        if ($statusFilter !== 'all') {
+            $query->where('status', $statusFilter);
+        }
+
+        $pengajuans = $query->get();
+
+        $counts = [
+            'all' => PengajuanPlp::count(),
+            'menunggu_kajur' => PengajuanPlp::where('status', 'menunggu_kajur')->count(),
+            'menunggu_kalab' => PengajuanPlp::where('status', 'menunggu')->count(),
+            'disetujui' => PengajuanPlp::where('status', 'disetujui')->count(),
+            'ditolak' => PengajuanPlp::where('status', 'ditolak')->count(),
+            'proses' => PengajuanPlp::whereIn('status', ['dipesan', 'selesai'])->count(),
+        ];
+
+        return view('kajur.approval', [
+            'title' => 'Approval Final Pengadaan (Kajur)',
+            'activeKey' => 'approval_kajur',
+            'statusFilter' => $statusFilter,
+            'pengajuans' => $pengajuans,
+            'counts' => $counts,
+        ]);
+    }
+
+    /**
+     * Memproses keputusan akhir Ketua Jurusan (setujui pembelian / tolak) terhadap satu `pengajuan_plp`.
+     */
+    public function decide(Request $request, string $id): RedirectResponse
+    {
+        $data = $request->validate([
+            'keputusan' => ['required', Rule::in(['disetujui', 'ditolak'])],
+            'catatan' => [
+                Rule::requiredIf($request->input('keputusan') === 'ditolak'),
+                'nullable',
+                'string',
+                'max:1000',
+            ],
+        ], [
+            'keputusan.required' => 'Keputusan final Ketua Jurusan wajib dipilih.',
+            'keputusan.in' => 'Keputusan hanya boleh disetujui atau ditolak.',
+            'catatan.required' => 'Alasan penolakan wajib diisi saat menolak pengadaan.',
+        ]);
+
+        $pengajuan = PengajuanPlp::findOrFail($id);
+
+        if ($pengajuan->status !== 'menunggu_kajur') {
+            return redirect()
+                ->route('kajur.approval')
+                ->with('bad', "Pengajuan {$pengajuan->id_pengajuan_plp} tidak sedang menunggu keputusan Kajur (status saat ini: {$pengajuan->status}).");
+        }
+
+        $isApproved = $data['keputusan'] === 'disetujui';
+        $namaKajur = $request->user()?->nama ?? 'Ketua Jurusan';
+
+        DB::transaction(function () use ($pengajuan, $data, $isApproved, $namaKajur) {
+            $catatanKajur = filled($data['catatan'] ?? null) ? trim($data['catatan']) : '';
+            $catatanFinal = $pengajuan->catatan;
+
+            $prefix = $isApproved
+                ? "[Keputusan Final Kajur - Disetujui oleh {$namaKajur}]"
+                : "[Alasan Ditolak Kajur oleh {$namaKajur}]";
+
+            $entry = $catatanKajur !== '' ? "{$prefix}: {$catatanKajur}" : $prefix;
+            $catatanFinal = filled($catatanFinal)
+                ? $catatanFinal . "\n" . $entry
+                : $entry;
+
+            $pengajuan->update([
+                'status' => $isApproved ? 'disetujui' : 'ditolak',
+                'status_persetujuan' => $isApproved ? 'disetujui_kajur' : 'ditolak_kajur',
+                'tanggal_persetujuan' => now()->toDateString(),
+                'catatan' => $catatanFinal,
+            ]);
+        });
+
+        $pesan = $isApproved
+            ? "Pengajuan {$pengajuan->id_pengajuan_plp} DISETUJUI FINAL oleh Ketua Jurusan. PLP kini dapat memproses pembelian."
+            : "Pengajuan {$pengajuan->id_pengajuan_plp} DITOLAK oleh Ketua Jurusan. Pembelian tidak dilanjutkan.";
+
+        return redirect()
+            ->route('kajur.approval')
+            ->with('ok', $pesan);
     }
 
      /**

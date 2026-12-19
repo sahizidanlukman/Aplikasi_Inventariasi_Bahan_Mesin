@@ -37,7 +37,7 @@ class LayananRekapPlp
             ],
             'plp' => [
                 'total' => DB::table('pengajuan_plp')->count(),
-                'menunggu' => DB::table('pengajuan_plp')->where('status', 'menunggu')->count(),
+                'menunggu' => DB::table('pengajuan_plp')->whereIn('status', ['menunggu', 'menunggu_kajur'])->count(),
                 'disetujui' => DB::table('pengajuan_plp')->whereIn('status', ['disetujui', 'dipesan', 'selesai'])->count(),
                 'ditolak' => DB::table('pengajuan_plp')->where('status', 'ditolak')->count(),
             ],
