@@ -17,7 +17,6 @@
             <strong>{{ $statistik['kandidat'] }}</strong>
         </div>
         <div>
-        <div>
             <span>Menunggu Persetujuan</span>
             <strong style="color: var(--warn)">{{ $statistik['menunggu'] }}</strong>
         </div>
