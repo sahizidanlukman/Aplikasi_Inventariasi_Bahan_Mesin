@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Dosen;
 use App\Models\KategoriBarang;
+use App\Models\MasterMatkul;
 use App\Models\PengajuanDosen;
 use App\Support\UiHelper;
 use Illuminate\Http\RedirectResponse;
