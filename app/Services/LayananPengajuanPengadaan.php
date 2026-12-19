@@ -59,11 +59,13 @@ class LayananPengajuanPengadaan
             $faktorKonversi = $this->hitungFaktorKonversi($pertama);
             $totalPermintaanBeli = $totalPermintaanPakai / $faktorKonversi;
 
-            [, $pesanAwal] = $this->hitung(
+            $infoBerjalan = $this->hitungStokEfektif($pertama->kode_barang, (int) $pertama->stok, $faktorKonversi);
+            $pesanAwal = $this->hitungKebutuhanDenganStokEfektif(
                 $totalPermintaanBeli,
-                self::TOLERANSI_AWAL,
-                (int) $pertama->stok,
-                (int) $pertama->minimum
+                (float) self::TOLERANSI_AWAL,
+                $infoBerjalan['stok_efektif'],
+                (int) $pertama->minimum,
+                'persen'
             );
 
             $hargaSatuan = $pertama->harga_satuan !== null ? (float) $pertama->harga_satuan : null;
@@ -77,6 +79,10 @@ class LayananPengajuanPengadaan
                 'satuan_pakai' => $satuanPakai,
                 'faktor_konversi' => $faktorKonversi,
                 'stok' => (int) $pertama->stok,
+                'pesan_berjalan' => $infoBerjalan['pesan_berjalan'],
+                'id_pengajuan_berjalan' => $infoBerjalan['id_pengajuan_berjalan'],
+                'permintaan_tertampung' => $infoBerjalan['permintaan_tertampung'],
+                'stok_efektif' => $infoBerjalan['stok_efektif'],
                 'minimum' => (int) $pertama->minimum,
                 'harga_satuan' => $hargaSatuan,
                 'total_permintaan_pakai' => $totalPermintaanPakai,
@@ -227,14 +233,19 @@ class LayananPengajuanPengadaan
             $totalPakai = (int) $barisUsulan->sum('jumlah_diminta');
             $faktorKonversi = $this->hitungFaktorKonversi($barang);
             $totalBeli = $totalPakai / $faktorKonversi;
+            $infoBerjalan = $this->hitungStokEfektif($kodeBarang, (int) $barang->stok, $faktorKonversi);
 
-            if ($tipeToleransi === 'satuan') {
-                $jumlahPesan = (int) ceil(round(max(0, ($totalBeli - (int) $barang->stok) + $minimumBaru + $toleransiNilai), 6));
-                $labelToleransi = rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . ' ' . $barang->satuan;
-            } else {
-                [, $jumlahPesan] = $this->hitung($totalBeli, $toleransiNilai, (int) $barang->stok, $minimumBaru);
-                $labelToleransi = rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . '%';
-            }
+            $jumlahPesan = $this->hitungKebutuhanDenganStokEfektif(
+                $totalBeli,
+                $toleransiNilai,
+                $infoBerjalan['stok_efektif'],
+                $minimumBaru,
+                $tipeToleransi
+            );
+
+            $labelToleransi = $tipeToleransi === 'satuan'
+                ? rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . ' ' . $barang->satuan
+                : rtrim(rtrim(number_format($toleransiNilai, 2, '.', ''), '0'), '.') . '%';
 
             if ($jumlahPesan <= 0) {
                 throw new DomainException("Stok {$barang->nama} sudah mencukupi kebutuhan, tidak perlu diajukan.");
@@ -332,5 +343,57 @@ class LayananPengajuanPengadaan
         $urut = $terakhir ? ((int) substr($terakhir, strlen($awalan))) + 1 : 1;
 
         return $awalan . str_pad((string) $urut, 3, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @return array{pesan_berjalan: int, id_pengajuan_berjalan: array<int, string>, permintaan_tertampung: float, stok_efektif: float}
+     */
+    private function hitungStokEfektif(string $kodeBarang, int $stokFisik, float $faktorKonversi): array
+    {
+        $pengajuanBerjalan = DB::table('pengajuan_plp as pp')
+            ->whereIn('pp.status', ['menunggu', 'menunggu_kajur', 'disetujui', 'dipesan'])
+            ->whereExists(function (Builder $q) use ($kodeBarang): void {
+                $q->selectRaw('1')
+                    ->from('detail_pengajuan_dosen as dpd')
+                    ->whereColumn('dpd.id_pengajuan_plp', 'pp.id_pengajuan_plp')
+                    ->where('dpd.kode_barang', $kodeBarang);
+            })
+            ->select(['pp.id_pengajuan_plp', 'pp.pesan', 'pp.pesan_tambahan'])
+            ->get();
+
+        $pesanBerjalan = (int) $pengajuanBerjalan->sum(
+            fn (object $pp): int => (int) ($pp->pesan ?? 0) + (int) ($pp->pesan_tambahan ?? 0)
+        );
+        $idBerjalan = $pengajuanBerjalan->pluck('id_pengajuan_plp')->values()->all();
+
+        $permintaanTertampung = 0.0;
+        if ($idBerjalan !== []) {
+            $totalPakaiTertampung = (int) DB::table('detail_pengajuan_dosen')
+                ->whereIn('id_pengajuan_plp', $idBerjalan)
+                ->where('kode_barang', $kodeBarang)
+                ->sum('jumlah_diminta');
+            $permintaanTertampung = $totalPakaiTertampung / $faktorKonversi;
+        }
+
+        return [
+            'pesan_berjalan' => $pesanBerjalan,
+            'id_pengajuan_berjalan' => $idBerjalan,
+            'permintaan_tertampung' => $permintaanTertampung,
+            'stok_efektif' => (float) $stokFisik + $pesanBerjalan - $permintaanTertampung,
+        ];
+    }
+
+    private function hitungKebutuhanDenganStokEfektif(
+        float $totalBeli,
+        float $toleransiNilai,
+        float $stokEfektif,
+        int $minimum,
+        string $tipeToleransi
+    ): int {
+        $gagalPotong = $tipeToleransi === 'satuan'
+            ? $toleransiNilai
+            : $totalBeli * ($toleransiNilai / 100);
+
+        return max(0, (int) ceil(round(($totalBeli - $stokEfektif) + $minimum + $gagalPotong, 6)));
     }
 }

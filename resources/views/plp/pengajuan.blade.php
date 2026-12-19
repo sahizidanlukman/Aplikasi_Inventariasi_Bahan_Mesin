@@ -74,8 +74,16 @@
                                     </small>
                                 @endif
                             </td>
-                            <td style="min-width:130px">
-                                Stok: <strong>{{ $item['stok'] }}</strong> {{ $item['satuan'] }}<br>
+                            <td style="min-width:165px">
+                                Stok: <strong>{{ $item['stok'] }}</strong> {{ $item['satuan'] }}
+                                @if ($item['pesan_berjalan'] > 0)
+                                    <br>
+                                    <small class="muted">
+                                        Sedang dipesan: <strong>{{ $item['pesan_berjalan'] }} {{ $item['satuan'] }}</strong>
+                                        ({{ implode(', ', $item['id_pengajuan_berjalan']) }})
+                                    </small>
+                                @endif
+                                <br>
                                 <label for="min-{{ $item['kode_barang'] }}" style="font-size:11.5px;margin:4px 0 2px">Minimum ({{ $item['satuan'] }})</label>
                                 <input id="min-{{ $item['kode_barang'] }}"
                                        type="number"
@@ -165,7 +173,7 @@
                                       method="post"
                                       action="{{ route('plp.pengajuan.simpan') }}"
                                       data-total-beli="{{ $item['total_permintaan_beli'] }}"
-                                      data-stok="{{ $item['stok'] }}"
+                                      data-stok="{{ $item['stok_efektif'] }}"
                                       data-satuan="{{ $item['satuan'] }}"
                                       style="margin:0">
                                     @csrf
