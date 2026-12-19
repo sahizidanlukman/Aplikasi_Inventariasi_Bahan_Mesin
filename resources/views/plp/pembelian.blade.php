@@ -7,7 +7,7 @@
 
 @section('content')
     <p class="sum">
-        Catat pembelian dari pengajuan yang sudah disetujui Kalab, lalu tandai saat barang diterima.
+        Catat pembelian dari pengajuan yang sudah disetujui final oleh Ketua Jurusan (Kajur), lalu tandai saat barang diterima.
         Penambahan stok dicatat teknisi lewat pemasukan, bukan di halaman ini.
     </p>
 
@@ -26,10 +26,10 @@
         </div>
     </div>
 
-    <h2 style="margin:18px 0 8px;font-size:16px">Siap Dibeli (Disetujui Kalab)</h2>
+    <h2 style="margin:18px 0 8px;font-size:16px">Siap Dibeli (Disetujui Final Kajur)</h2>
 
     @if ($siapDibeli->isEmpty())
-        <div class="empty">Tidak ada pengajuan yang disetujui Kalab dan menunggu pembelian.</div>
+        <div class="empty">Tidak ada pengajuan yang sudah disetujui final oleh Kajur dan menunggu pembelian.</div>
     @else
         @foreach ($siapDibeli as $p)
             <div class="tablewrap" style="margin-bottom:16px;padding:14px">

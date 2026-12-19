@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class LayananPembelianPengadaan
 {
     /**
-     * Pengajuan PLP yang sudah disetujui Kalab dan belum dibuat pembeliannya.
+     * Pengajuan PLP yang sudah disetujui final oleh Ketua Jurusan (Kajur) dan belum dibuat pembeliannya.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -86,7 +86,7 @@ class LayananPembelianPengadaan
                 ->firstOrFail();
 
             if ($pengajuan->status !== 'disetujui') {
-                throw new DomainException("Pengajuan {$idPengajuanPlp} belum disetujui Kalab atau sudah diproses (status: {$pengajuan->status}).");
+                throw new DomainException("Pengajuan {$idPengajuanPlp} belum disetujui final oleh Ketua Jurusan (Kajur) atau sudah diproses (status: {$pengajuan->status}).");
             }
 
             if (DB::table('pembelian')->where('id_pengajuan_plp', $idPengajuanPlp)->exists()) {

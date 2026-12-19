@@ -79,7 +79,7 @@ class LayananPengajuanPengadaan
 
         return [
             'kandidat' => $jumlahKandidat,
-            'menunggu' => (clone $dasar)->where('status', 'menunggu')->count(),
+            'menunggu' => (clone $dasar)->whereIn('status', ['menunggu', 'menunggu_kajur'])->count(),
             'disetujui' => (clone $dasar)->whereIn('status', ['disetujui', 'dipesan', 'selesai'])->count(),
             'ditolak' => (clone $dasar)->where('status', 'ditolak')->count(),
         ];

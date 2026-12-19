@@ -22,7 +22,7 @@ class KalabController extends Controller
     public function approval(Request $request): View
     {
         $statusFilter = $request->query('status', 'all');
-        $validStatuses = ['all', 'menunggu', 'disetujui', 'ditolak', 'dipesan', 'selesai'];
+        $validStatuses = ['all', 'menunggu', 'menunggu_kajur', 'disetujui', 'ditolak', 'dipesan', 'selesai'];
         if (! in_array($statusFilter, $validStatuses, true)) {
             $statusFilter = 'all';
         }
@@ -47,6 +47,7 @@ class KalabController extends Controller
         $counts = [
             'all' => PengajuanPlp::count(),
             'menunggu' => PengajuanPlp::where('status', 'menunggu')->count(),
+            'menunggu_kajur' => PengajuanPlp::where('status', 'menunggu_kajur')->count(),
             'disetujui' => PengajuanPlp::where('status', 'disetujui')->count(),
             'ditolak' => PengajuanPlp::where('status', 'ditolak')->count(),
             'proses' => PengajuanPlp::whereIn('status', ['dipesan', 'selesai'])->count(),
@@ -99,31 +100,35 @@ class KalabController extends Controller
             // Pastikan NIP Kalab terdaftar di tabel `kalab` agar FK `FK_PPLP_KLB` terpenuhi
             Kalab::firstOrCreate(['nip' => $dosen->nip]);
 
+            $isApproved = $data['keputusan'] === 'disetujui';
             $catatanKalab = filled($data['catatan'] ?? null) ? trim($data['catatan']) : '';
             $catatanFinal = $pengajuan->catatan;
 
             if ($catatanKalab !== '') {
-                $prefixLabel = $data['keputusan'] === 'ditolak' ? 'Alasan Ditolak Kalab' : 'Catatan Kalab';
+                $prefixLabel = $isApproved ? 'Rekomendasi Kalab' : 'Alasan Ditolak Kalab';
                 $entry = "[{$prefixLabel}]: {$catatanKalab}";
                 $catatanFinal = filled($catatanFinal)
                     ? $catatanFinal . "\n" . $entry
                     : $entry;
             }
 
+            // Jika disetujui Kalab, diteruskan ke Ketua Jurusan (Kajur) sebagai penentu akhir pembelian
             $pengajuan->update([
                 'nip_kalab' => $dosen->nip,
-                'status' => $data['keputusan'],
-                'status_persetujuan' => $data['keputusan'],
+                'status' => $isApproved ? 'menunggu_kajur' : 'ditolak',
+                'status_persetujuan' => $isApproved ? 'disetujui_kalab' : 'ditolak_kalab',
                 'tanggal_persetujuan' => now()->toDateString(),
                 'catatan' => $catatanFinal,
             ]);
         });
 
-        $label = $data['keputusan'] === 'disetujui' ? 'disetujui' : 'ditolak';
+        $pesan = $data['keputusan'] === 'disetujui'
+            ? "Pengajuan PLP {$pengajuan->id_pengajuan_plp} disetujui Kalab dan diteruskan ke Ketua Jurusan (Kajur) untuk keputusan final pembelian."
+            : "Pengajuan PLP {$pengajuan->id_pengajuan_plp} ditolak oleh Kepala Lab.";
 
         return redirect()
             ->route('kalab.approval')
-            ->with('ok', "Pengajuan PLP {$pengajuan->id_pengajuan_plp} berhasil {$label}.");
+            ->with('ok', $pesan);
     }
 
     /**

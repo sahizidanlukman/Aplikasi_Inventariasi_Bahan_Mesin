@@ -1,10 +1,21 @@
 @extends('layouts.app')
 
 @section('header_cta')
-    <a class="btn head-cta" href="{{ route('kajur.rekap') }}">Lihat Rekap &amp; Laporan</a>
+    <a class="btn head-cta" href="{{ route('kajur.approval') }}">
+        Approval Final{{ $kpi['pengajuan_menunggu_kajur'] > 0 ? ' (' . $kpi['pengajuan_menunggu_kajur'] . ')' : '' }}
+    </a>
 @endsection
 
 @section('content')
+    @if($kpi['pengajuan_menunggu_kajur'] > 0)
+        <div class="flash warn" role="status">
+            Ada <strong>{{ $kpi['pengajuan_menunggu_kajur'] }} pengajuan pengadaan</strong> yang sudah disetujui Kepala Lab dan menunggu keputusan final Anda untuk dibeli atau ditolak.
+            <a href="{{ route('kajur.approval', ['status' => 'menunggu_kajur']) }}" style="color:inherit;font-weight:800;text-decoration:underline;margin-left:6px">
+                Tinjau &amp; Putuskan Sekarang &rarr;
+            </a>
+        </div>
+    @endif
+
     {{-- 4 KARTU KPI UTAMA --}}
     <div class="cards">
         <div>
@@ -18,8 +29,10 @@
             </strong>
         </div>
         <div>
-            <span>Pengajuan PLP (Menunggu)</span>
-            <strong>{{ str_pad((string) $kpi['pengajuan_plp_menunggu'], 2, '0', STR_PAD_LEFT) }}</strong>
+            <span>Menunggu Keputusan Kajur</span>
+            <strong style="{{ $kpi['pengajuan_menunggu_kajur'] > 0 ? 'color:var(--warn)' : '' }}">
+                {{ str_pad((string) $kpi['pengajuan_menunggu_kajur'], 2, '0', STR_PAD_LEFT) }}
+            </strong>
         </div>
         <div>
             <span>Realisasi Pembelian</span>
@@ -29,19 +42,21 @@
 
     {{-- RINGKASAN AKTIVITAS LINTAS MODUL --}}
     <div class="box" style="margin-bottom:18px">
-        <h3>Ringkasan Operasional Lab Fabrikasi</h3>
+        <h3>Ringkasan Operasional &amp; Persetujuan Lab Fabrikasi</h3>
         <p class="sum">
-            Pemantauan menyeluruh status persediaan, usulan pengadaan 2 semester, dan verifikasi stok oleh Ketua Jurusan (mode baca saja).
+            Ketua Jurusan berperan sebagai <strong>penentu akhir (decision maker)</strong> persetujuan pembelian pengadaan (Dosen &rarr; PLP &rarr; Kalab &rarr; Kajur) sekaligus memantau seluruh stok lab.
         </p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
             <span class="chip {{ $kpi['stok_habis'] > 0 ? 'bad' : 'ok' }}">Stok Habis (0): {{ $kpi['stok_habis'] }} item</span>
             <span class="chip ok">Pengajuan Dosen: {{ $kpi['pengajuan_dosen'] }}</span>
+            <span class="chip {{ $kpi['pengajuan_menunggu_kalab'] > 0 ? 'warn' : 'ok' }}">Di Kalab: {{ $kpi['pengajuan_menunggu_kalab'] }}</span>
+            <span class="chip {{ $kpi['pengajuan_menunggu_kajur'] > 0 ? 'warn' : 'ok' }}">Menunggu Kajur: {{ $kpi['pengajuan_menunggu_kajur'] }}</span>
             <span class="chip ok">Total Pengajuan PLP: {{ $kpi['pengajuan_plp_total'] }}</span>
-            <span class="chip ok">Permintaan Mahasiswa: {{ $kpi['permintaan_mhs'] }}</span>
             <span class="chip {{ $kpi['opname_menunggu'] > 0 ? 'warn' : 'ok' }}">Opname Menunggu Cek PLP: {{ $kpi['opname_menunggu'] }}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <a class="btn" href="{{ route('kajur.stok') }}">Pantau Semua Stok Lab</a>
+            <a class="btn" href="{{ route('kajur.approval') }}">Approval Final Pengadaan</a>
+            <a class="btn sec" href="{{ route('kajur.stok') }}">Pantau Semua Stok Lab</a>
             <a class="btn sec" href="{{ route('kajur.rekap') }}">Buka Rekap Pengajuan &amp; Beli</a>
             <a class="btn sec" href="{{ route('kajur.rekap.export') }}">Export Laporan Excel (.xlsx)</a>
             <a class="btn sec" href="{{ route('dosen.pengajuan') }}">Menu Dosen Pengampu</a>
@@ -117,7 +132,12 @@
                                     <br><small class="muted">{{ $pp->tanggal_pengajuan }} &middot; {{ $pp->plp?->user?->nama ?? '-' }}</small>
                                 </td>
                                 <td><strong>{{ $pp->pesan ?? 0 }}</strong> unit</td>
-                                <td><span class="chip {{ $chip }}">{{ strtoupper($pp->status) }}</span></td>
+                                <td>
+                                    <span class="chip {{ $chip }}">{{ strtoupper(str_replace('_', ' ', $pp->status)) }}</span>
+                                    @if($pp->status === 'menunggu_kajur')
+                                        <br><a href="{{ route('kajur.approval', ['status' => 'menunggu_kajur']) }}" style="font-size:12px;font-weight:700">Putuskan &rarr;</a>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </table>

@@ -11,7 +11,7 @@ class LayananRekapPlp
     public const PER_HALAMAN = 15;
 
     public const STATUS_DOSEN = ['menunggu', 'disetujui', 'ditolak'];
-    public const STATUS_PLP = ['menunggu', 'disetujui', 'ditolak', 'dipesan', 'selesai'];
+    public const STATUS_PLP = ['menunggu', 'menunggu_kajur', 'disetujui', 'ditolak', 'dipesan', 'selesai'];
     public const STATUS_PEMBELIAN = ['dipesan', 'selesai'];
 
     /**
@@ -28,7 +28,7 @@ class LayananRekapPlp
             ],
             'plp' => [
                 'total' => DB::table('pengajuan_plp')->count(),
-                'menunggu' => DB::table('pengajuan_plp')->where('status', 'menunggu')->count(),
+                'menunggu' => DB::table('pengajuan_plp')->whereIn('status', ['menunggu', 'menunggu_kajur'])->count(),
                 'disetujui' => DB::table('pengajuan_plp')->whereIn('status', ['disetujui', 'dipesan', 'selesai'])->count(),
                 'ditolak' => DB::table('pengajuan_plp')->where('status', 'ditolak')->count(),
             ],

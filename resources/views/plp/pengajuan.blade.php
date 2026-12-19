@@ -18,15 +18,15 @@
             <strong style="color: var(--warn)">{{ $statistik['kandidat'] }}</strong>
         </div>
         <div>
-            <span>Menunggu Kalab</span>
+            <span>Menunggu Kalab / Kajur</span>
             <strong>{{ $statistik['menunggu'] }}</strong>
         </div>
         <div>
-            <span>Disetujui Kalab</span>
+            <span>Disetujui Final (Kajur)</span>
             <strong style="color: var(--ok)">{{ $statistik['disetujui'] }}</strong>
         </div>
         <div>
-            <span>Ditolak Kalab</span>
+            <span>Ditolak</span>
             <strong style="color: var(--bad)">{{ $statistik['ditolak'] }}</strong>
         </div>
     </div>
@@ -135,7 +135,7 @@
                             <td>{{ $r->minimum_baru }}</td>
                             <td><strong>{{ $r->pesan }}</strong></td>
                             <td>
-                                <span class="chip {{ $kelasChip }}">{{ strtoupper($r->status) }}</span>
+                                <span class="chip {{ $kelasChip }}">{{ strtoupper(str_replace('_', ' ', $r->status)) }}</span>
                                 @if ($r->catatan)
                                     <br><small class="muted">{{ $r->catatan }}</small>
                                 @endif
