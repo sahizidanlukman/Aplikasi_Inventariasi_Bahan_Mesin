@@ -8,7 +8,9 @@
 @section('content')
     <p class="sum">
         Hitung kebutuhan pengadaan 2 semester per bahan berdasarkan usulan dosen yang sudah dikonfirmasi.
-        Rumus: <code>ceil((Total Beli - Stok) + Minimum + Total Beli &times; Toleransi%)</code>.
+        Rumus: <code>ceil((Total Beli &minus; Stok Efektif) + Minimum + Toleransi)</code>.
+        Toleransi adalah tambahan jumlah dalam satuan beli (batang, lembar, dst), bukan persen.
+        PLP memutuskan: <strong>Ajukan ke Kalab</strong> bila perlu dibeli, atau <strong>Mencukupi</strong> bila stok sudah cukup.
     </p>
 
     <div class="cards">
@@ -25,6 +27,10 @@
             <strong style="color: var(--ok)">{{ $statistik['disetujui'] }}</strong>
         </div>
         <div>
+            <span>Dinyatakan Mencukupi</span>
+            <strong style="color: var(--ok)">{{ $statistik['mencukupi'] }}</strong>
+        </div>
+        <div>
             <span>Ditolak</span>
             <strong style="color: var(--bad)">{{ $statistik['ditolak'] }}</strong>
         </div>
@@ -34,7 +40,7 @@
 
     @if ($kandidat->isEmpty())
         <div class="empty">
-            Belum ada usulan dosen (2 semester) yang siap diajukan. Konfirmasi usulan dosen di menu Tinjau terlebih dahulu.
+            Belum ada usulan dosen (2 semester) yang siap diproses. Konfirmasi usulan dosen di menu Tinjau terlebih dahulu.
         </div>
     @else
         <div class="tablewrap">
@@ -54,7 +60,8 @@
                 <tbody>
                     @foreach ($kandidat as $item)
                         @php
-                            $idForm = 'form-ajukan-' . $item['kode_barang'];
+                            $kode = $item['kode_barang'];
+                            $idForm = 'form-ajukan-' . $kode;
                         @endphp
                         <tr>
                             <td>
@@ -63,7 +70,7 @@
                                     <span class="chip warn" style="margin-left:4px">Tambahan</span>
                                 @endif
                                 <br>
-                                <small class="muted">{{ $item['kode_barang'] }} &middot; {{ $item['ukuran'] }}</small>
+                                <small class="muted">{{ $kode }} &middot; {{ $item['ukuran'] }}</small>
                             </td>
                             <td>
                                 <strong>{{ $item['total_permintaan_pakai'] }}</strong> {{ $item['satuan_pakai'] }}
@@ -84,46 +91,38 @@
                                     </small>
                                 @endif
                                 <br>
-                                <label for="min-{{ $item['kode_barang'] }}" style="font-size:11.5px;margin:4px 0 2px">Minimum ({{ $item['satuan'] }})</label>
-                                <input id="min-{{ $item['kode_barang'] }}"
+                                <label for="min-{{ $kode }}" style="font-size:11.5px;margin:4px 0 2px">Minimum ({{ $item['satuan'] }})</label>
+                                <input id="min-{{ $kode }}"
                                        type="number"
                                        name="minimum_baru"
                                        form="{{ $idForm }}"
                                        value="{{ $item['minimum'] }}"
                                        min="0"
-                                       class="input-hitung"
-                                       data-kode="{{ $item['kode_barang'] }}"
+                                       step="1"
                                        style="width:88px;padding:5px 8px"
                                        required>
                             </td>
-                            <td style="min-width:145px">
-                                <div style="display:flex;gap:4px;align-items:center">
-                                    <input type="number"
+                            <td style="min-width:130px">
+                                <div style="display:flex;gap:6px;align-items:center">
+                                    <input id="tol-{{ $kode }}"
+                                           type="number"
                                            name="toleransi"
                                            form="{{ $idForm }}"
                                            value="{{ $toleransiAwal }}"
                                            min="0"
-                                           step="0.5"
-                                           class="input-hitung"
-                                           data-kode="{{ $item['kode_barang'] }}"
-                                           aria-label="Toleransi {{ $item['nama'] }}"
+                                           step="1"
+                                           aria-label="Toleransi {{ $item['nama'] }} (jumlah {{ $item['satuan'] }})"
                                            style="width:70px;padding:5px 8px"
                                            required>
-                                    <select name="tipe_toleransi"
-                                            form="{{ $idForm }}"
-                                            class="input-hitung"
-                                            data-kode="{{ $item['kode_barang'] }}"
-                                            style="width:82px;padding:5px 6px">
-                                        <option value="persen">%</option>
-                                        <option value="satuan">{{ $item['satuan'] }}</option>
-                                    </select>
+                                    <span class="muted">{{ $item['satuan'] }}</span>
                                 </div>
+                                <small class="muted">tambahan gagal potong</small>
                             </td>
                             <td style="min-width:155px">
-                                <label for="harga-{{ $item['kode_barang'] }}" style="font-size:11.5px;margin:0 0 2px">
+                                <label for="harga-{{ $kode }}" style="font-size:11.5px;margin:0 0 2px">
                                     Harga per {{ $item['satuan'] }}
                                 </label>
-                                <input id="harga-{{ $item['kode_barang'] }}"
+                                <input id="harga-{{ $kode }}"
                                        type="number"
                                        name="harga_satuan"
                                        form="{{ $idForm }}"
@@ -131,16 +130,14 @@
                                        min="0"
                                        step="100"
                                        placeholder="Rp..."
-                                       class="input-hitung"
-                                       data-kode="{{ $item['kode_barang'] }}"
                                        style="width:130px;padding:5px 8px"
-                                       {{ $item['mencukupi'] ? '' : 'required' }}>
+                                       required>
                             </td>
                             <td style="min-width:140px">
-                                <strong id="preview-pesan-{{ $item['kode_barang'] }}">{{ $item['pesan_awal'] }}</strong> {{ $item['satuan'] }}
+                                <strong id="preview-pesan-{{ $kode }}">{{ $item['pesan_awal'] }}</strong> {{ $item['satuan'] }}
                                 <br>
-                                <small class="muted" id="preview-total-{{ $item['kode_barang'] }}">
-                                    @if ($item['total_harga_awal'] !== null)
+                                <small class="muted" id="preview-total-{{ $kode }}">
+                                    @if ($item['total_harga_awal'] !== null && $item['pesan_awal'] > 0)
                                         Rp {{ number_format($item['total_harga_awal'], 0, ',', '.') }}
                                     @else
                                         Total: -
@@ -148,11 +145,12 @@
                                 </small>
                             </td>
                             <td style="min-width:210px">
-                                <input type="text"
+                                <input id="catatan-{{ $kode }}"
+                                       type="text"
                                        name="catatan"
                                        form="{{ $idForm }}"
                                        maxlength="500"
-                                       placeholder="Catatan tambahan (opsional)"
+                                       placeholder="Catatan (wajib bila Mencukupi padahal perlu beli)"
                                        style="width:100%;padding:5px 8px;margin-bottom:6px">
                                 <details>
                                     <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">
@@ -168,25 +166,36 @@
                                     </ul>
                                 </details>
                             </td>
-                            <td>
+                            <td style="min-width:150px">
                                 <form id="{{ $idForm }}"
                                       method="post"
                                       action="{{ route('plp.pengajuan.simpan') }}"
                                       data-total-beli="{{ $item['total_permintaan_beli'] }}"
                                       data-stok="{{ $item['stok_efektif'] }}"
+                                      data-nama="{{ $item['nama'] }}"
                                       data-satuan="{{ $item['satuan'] }}"
-                                      style="margin:0">
+                                      style="margin:0;display:flex;flex-direction:column;gap:6px">
                                     @csrf
-                                    <input type="hidden" name="kode_barang" value="{{ $item['kode_barang'] }}">
-                                    @if ($item['mencukupi'])
-                                        <span class="chip ok">Mencukupi</span><br>
-                                        <small class="muted">Tidak perlu beli</small>
-                                    @else
-                                        <button type="submit" class="btn" style="padding:7px 12px;font-size:12.5px">
-                                            Ajukan ke Kalab
-                                        </button>
-                                    @endif
+                                    <input type="hidden" name="kode_barang" value="{{ $kode }}">
+                                    <button type="submit"
+                                            id="btn-ajukan-{{ $kode }}"
+                                            class="btn"
+                                            style="padding:7px 12px;font-size:12.5px"
+                                            {{ $item['mencukupi'] ? 'disabled' : '' }}>
+                                        Ajukan ke Kalab
+                                    </button>
+                                    <button type="submit"
+                                            id="btn-cukup-{{ $kode }}"
+                                            class="btn sec"
+                                            formaction="{{ route('plp.pengajuan.mencukupi') }}"
+                                            formnovalidate
+                                            style="padding:7px 12px;font-size:12.5px">
+                                        Mencukupi
+                                    </button>
                                 </form>
+                                @if ($item['mencukupi'])
+                                    <small class="muted">Hasil hitungan: tidak perlu beli</small>
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -198,7 +207,7 @@
     <h2>Riwayat Pengajuan Pengadaan ({{ $riwayat->count() }})</h2>
 
     @if ($riwayat->isEmpty())
-        <div class="empty">Belum ada riwayat pengajuan pengadaan ke Kalab.</div>
+        <div class="empty">Belum ada riwayat pengajuan pengadaan.</div>
     @else
         <div class="tablewrap">
             <table>
@@ -277,7 +286,12 @@
                                     <span class="muted">-</span>
                                 @endif
                             </td>
-                            <td><span class="chip {{ $chipTahap }}">{{ $labelTahap }}</span></td>
+                            <td>
+                                <span class="chip {{ $chipTahap }}">{{ $labelTahap }}</span>
+                                @if ($r['status'] === 'mencukupi' && $r['catatan'])
+                                    <br><small class="muted">{{ $r['catatan'] }}</small>
+                                @endif
+                            </td>
                             <td>
                                 {{ $r['keputusan_kajur'] ? strtoupper($r['keputusan_kajur']) : '-' }}
                                 @if ($r['catatan_kajur'])
@@ -299,37 +313,59 @@
         return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
     }
 
-    document.querySelectorAll('.input-hitung').forEach(function (input) {
-        const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
-        input.addEventListener(eventName, function () {
-            const kode = input.dataset.kode;
-            const form = document.getElementById('form-ajukan-' + kode);
-            if (!form) return;
+    document.querySelectorAll('form[id^="form-ajukan-"]').forEach(function (form) {
+        const kode = form.id.replace('form-ajukan-', '');
+        const totalBeli = parseFloat(form.dataset.totalBeli || '0');
+        const stokEfektif = parseFloat(form.dataset.stok || '0');
+        const nama = form.dataset.nama || 'bahan ini';
+        const satuan = form.dataset.satuan || '';
 
-            const totalBeli = parseFloat(form.dataset.totalBeli || '0');
-            const stok = parseInt(form.dataset.stok || '0', 10);
-            const minInput = document.getElementById('min-' + kode);
-            const tolInput = form.querySelector('input[name="toleransi"]') || document.querySelector('input[name="toleransi"][form="' + form.id + '"]');
-            const tipeTolInput = form.querySelector('select[name="tipe_toleransi"]') || document.querySelector('select[name="tipe_toleransi"][form="' + form.id + '"]');
-            const hargaInput = document.getElementById('harga-' + kode);
+        const minInput = document.getElementById('min-' + kode);
+        const tolInput = document.getElementById('tol-' + kode);
+        const hargaInput = document.getElementById('harga-' + kode);
+        const catatanInput = document.getElementById('catatan-' + kode);
+        const elPesan = document.getElementById('preview-pesan-' + kode);
+        const elTotal = document.getElementById('preview-total-' + kode);
+        const tombolAjukan = document.getElementById('btn-ajukan-' + kode);
+        const tombolCukup = document.getElementById('btn-cukup-' + kode);
 
-            const minimum = parseInt(minInput ? minInput.value : '0', 10) || 0;
-            const toleransi = parseFloat(tolInput ? tolInput.value : '0') || 0;
-            const tipeToleransi = tipeTolInput ? tipeTolInput.value : 'persen';
-            const harga = parseFloat(hargaInput ? hargaInput.value : '');
+        let pesanSekarang = 0;
 
-            const gagalPotong = tipeToleransi === 'satuan'
-                ? toleransi
-                : totalBeli * (toleransi / 100);
-            const pesan = Math.ceil(Math.max(0, (totalBeli - stok) + minimum + gagalPotong));
+        function hitung() {
+            const minimum = parseInt(minInput.value, 10) || 0;
+            const toleransi = parseInt(tolInput.value, 10) || 0;
+            const hasil = Math.max(0, (totalBeli - stokEfektif) + minimum + toleransi);
+            pesanSekarang = Math.ceil(+hasil.toFixed(6));
 
-            const elPesan = document.getElementById('preview-pesan-' + kode);
-            const elTotal = document.getElementById('preview-total-' + kode);
-            if (elPesan) elPesan.textContent = pesan;
-            if (elTotal) {
-                elTotal.textContent = !isNaN(harga) ? formatRupiah(pesan * harga) : 'Total: -';
+            elPesan.textContent = pesanSekarang;
+
+            const harga = parseFloat(hargaInput.value);
+            elTotal.textContent = (!isNaN(harga) && pesanSekarang > 0)
+                ? formatRupiah(pesanSekarang * harga)
+                : 'Total: -';
+
+            tombolAjukan.disabled = pesanSekarang === 0;
+        }
+
+        [minInput, tolInput, hargaInput].forEach(function (input) {
+            input.addEventListener('input', hitung);
+        });
+
+        tombolCukup.addEventListener('click', function (e) {
+            if (pesanSekarang > 0 && catatanInput.value.trim() === '') {
+                e.preventDefault();
+                alert('Hasil hitungan masih perlu beli ' + pesanSekarang + ' ' + satuan
+                    + '. Isi catatan alasan jika ' + nama + ' tetap dinyatakan mencukupi.');
+                catatanInput.focus();
+                return;
+            }
+
+            if (!confirm('Nyatakan ' + nama + ' mencukupi? Tidak ada pembelian dan tidak diteruskan ke Kalab.')) {
+                e.preventDefault();
             }
         });
+
+        hitung();
     });
 })();
 </script>

@@ -230,17 +230,16 @@ class PlpController extends Controller
         ]));
     }
 
-    public function ajukanPengadaan(AjukanPengadaanRequest $request): RedirectResponse
+        public function ajukanPengadaan(AjukanPengadaanRequest $request): RedirectResponse
     {
         try {
             $pengajuanPlp = $this->layananPengadaan->ajukan(
                 $request->validated('kode_barang'),
-                (float) $request->validated('toleransi'),
+                (int) $request->validated('toleransi'),
                 (int) $request->validated('minimum_baru'),
                 (float) $request->validated('harga_satuan'),
                 $request->user()->plp->nip,
                 $request->validated('catatan'),
-                (string) ($request->validated('tipe_toleransi') ?? 'persen'),
             );
         } catch (DomainException $e) {
             return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
@@ -249,6 +248,25 @@ class PlpController extends Controller
         return redirect()
             ->route('plp.pengajuan')
             ->with('ok', "Pengajuan {$pengajuanPlp->id_pengajuan_plp} (pesan {$pengajuanPlp->pesan}) dikirim ke Kalab.");
+    }
+
+    public function tandaiMencukupi(AjukanPengadaanRequest $request): RedirectResponse
+    {
+        try {
+            $pengajuanPlp = $this->layananPengadaan->tandaiMencukupi(
+                $request->validated('kode_barang'),
+                (int) $request->validated('toleransi'),
+                (int) $request->validated('minimum_baru'),
+                $request->user()->plp->nip,
+                $request->validated('catatan'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pengajuan')
+            ->with('ok', "Bahan dinyatakan mencukupi ({$pengajuanPlp->id_pengajuan_plp}). Tidak ada pembelian dan tidak diteruskan ke Kalab.");
     }
 
     public function pembelian(): View
