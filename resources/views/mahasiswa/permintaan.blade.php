@@ -49,6 +49,7 @@
                         <option value="{{ $p['id_pengajuan_dosen'] }}"
                                 data-kelas="{{ $p['kelas'] }}"
                                 data-sub="{{ $p['sub_praktikum'] }}"
+                                data-jobsheets="{{ json_encode($p['daftar_jobsheet']) }}"
                                 data-jatah="{{ $p['jatah'] }}"
                                 data-sisa="{{ $p['sisa'] }}"
                                 data-bahan="{{ $p['bahan']->map(fn ($b) => $b['nama'].' ('.$b['satuan'].')')->implode(', ') }}"
@@ -70,8 +71,9 @@
                     </div>
                     <div>
                         <label for="inputSub">Jobsheet / Sub Praktikum</label>
-                        <input id="inputSub" type="text" name="sub_praktikum" maxlength="100"
-                               value="{{ old('sub_praktikum') }}" placeholder="Contoh: Jobsheet 3 - Pengelasan">
+                        <select id="inputSub" name="sub_praktikum" data-old="{{ old('sub_praktikum') }}">
+                            <option value="">-- Pilih Mata Kuliah Dulu --</option>
+                        </select>
                     </div>
                 </div>
 
@@ -188,7 +190,30 @@
         info.textContent = teks.join(' ');
         info.style.display = 'block';
 
-        if (sub.value === '' && opt.dataset.sub) sub.value = opt.dataset.sub;
+        var daftar = [];
+        try {
+            daftar = JSON.parse(opt.dataset.jobsheets || '[]');
+        } catch (e) {
+            daftar = [];
+        }
+
+        sub.innerHTML = '';
+        if (daftar.length === 0) {
+            var kosong = document.createElement('option');
+            kosong.value = opt.dataset.sub || '';
+            kosong.textContent = opt.dataset.sub || 'Tidak ada jobsheet';
+            sub.appendChild(kosong);
+        } else {
+            var nilaiLama = sub.dataset.old || opt.dataset.sub || daftar[0];
+            daftar.forEach(function (nama) {
+                var o = document.createElement('option');
+                o.value = nama;
+                o.textContent = nama;
+                if (nama === nilaiLama) o.selected = true;
+                sub.appendChild(o);
+            });
+            sub.dataset.old = '';
+        }
     }
 
     pilih.addEventListener('change', perbarui);

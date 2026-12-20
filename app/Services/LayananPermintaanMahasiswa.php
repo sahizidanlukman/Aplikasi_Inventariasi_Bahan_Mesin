@@ -146,13 +146,36 @@ class LayananPermintaanMahasiswa
             ->where(function ($w) use ($mahasiswa) {
                 $w->whereNull('kelas')->orWhere('kelas', $mahasiswa->kelas);
             })
-            ->orderByDesc('tanggal_pengajuan')
+            ->orderBy('tanggal_pengajuan')
+            ->orderBy('id_pengajuan_dosen')
             ->get();
 
         $bahan = $this->ambilBahanPengajuan($daftar->pluck('id_pengajuan_dosen')->all());
         $terpakai = $this->hitungJatahTerpakai($mahasiswa->nim, $daftar->pluck('id_pengajuan_dosen')->all());
 
-        return $daftar->map(function (PengajuanDosen $p) use ($matkul, $bahan, $terpakai) {
+        $jobsheetPerMatkul = $daftar->groupBy('kode_matkul')->map(function (Collection $grup, string $kode) use ($matkul): array {
+            $list = [];
+            foreach ($grup as $item) {
+                $sub = trim((string) ($item->sub_praktikum ?? ''));
+                if ($sub !== '' && ! in_array($sub, $list, true)) {
+                    $list[] = $sub;
+                }
+            }
+
+            $rawMaster = trim((string) ($matkul[$kode]->jobsheet ?? ''));
+            if ($rawMaster !== '') {
+                foreach (preg_split('/[\r\n,;]+/', $rawMaster) ?: [] as $bagian) {
+                    $bersih = trim($bagian);
+                    if ($bersih !== '' && ! in_array($bersih, $list, true)) {
+                        $list[] = $bersih;
+                    }
+                }
+            }
+
+            return $list;
+        });
+
+        return $daftar->map(function (PengajuanDosen $p) use ($matkul, $bahan, $terpakai, $jobsheetPerMatkul) {
             $jatah = $p->ukuran_per_mhs !== null ? (float) $p->ukuran_per_mhs : null;
             $sudahDipakai = (float) ($terpakai[$p->id_pengajuan_dosen] ?? 0);
 
@@ -162,6 +185,7 @@ class LayananPermintaanMahasiswa
                 'nama_matkul' => $matkul[$p->kode_matkul]->nama ?? $p->kode_matkul,
                 'kelas' => $p->kelas,
                 'sub_praktikum' => $p->sub_praktikum,
+                'daftar_jobsheet' => $jobsheetPerMatkul->get($p->kode_matkul, []),
                 'jatah' => $jatah,
                 'sisa' => $jatah === null ? null : max(0, $jatah - $sudahDipakai),
                 'bahan' => $bahan[$p->id_pengajuan_dosen] ?? collect(),
