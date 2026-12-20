@@ -31,22 +31,6 @@
         </div>
     </div>
 
-    <div class="wf-steps-box">
-        <h2 class="wf-steps-title">Alur Kerja PLP Laboratorium</h2>
-        <div class="wf-steps">
-            @foreach ($alurKerjaPlp as $langkah)
-                <div class="wf-step {{ $langkah['selesai'] ? 'done' : '' }}">
-                    <span class="wf-step-num">{{ $langkah['nomor'] }}</span>
-                    <span class="wf-step-label">{{ $langkah['label'] }}</span>
-                    <small class="muted">{{ $langkah['keterangan'] }}</small>
-                </div>
-            @endforeach
-        </div>
-        <p class="wf-steps-note">
-            Tahap aktif saat ini berfokus pada pemantauan stok bahan, peringatan stok minimum, dan hierarki lokasi penyimpanan.
-        </p>
-    </div>
-
     <div class="split-2col">
         <div>
             <div class="box">
