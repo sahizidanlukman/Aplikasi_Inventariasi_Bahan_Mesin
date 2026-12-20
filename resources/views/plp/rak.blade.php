@@ -41,6 +41,26 @@
         gap: 8px;
         margin-bottom: 12px;
     }
+    .dbl-edit {
+        cursor: pointer;
+        border-bottom: 1px dashed rgba(15, 92, 92, 0.35);
+    }
+    .dbl-edit:hover {
+        background: var(--theme-soft);
+        border-radius: 4px;
+    }
+    .dbl-form {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        margin: 0;
+    }
+    .dbl-form input {
+        padding: 3px 7px;
+        border: 1px solid var(--theme);
+        border-radius: 6px;
+        font-size: 13px;
+    }
 </style>
 @endpush
 
@@ -127,28 +147,27 @@
                 <section class="area-panel">
                     <div class="area-header">
                         <div>
-                            <h2 style="margin:0">{{ $area['nama_area'] }}</h2>
+                            <h2 style="margin:0">
+                                <span class="dbl-edit"
+                                      title="Klik 2x untuk mengubah nama area"
+                                      data-action="{{ route('plp.rak.perbarui_area') }}"
+                                      data-field="nama_area"
+                                      data-value="{{ $area['nama_area'] }}"
+                                      data-extra='@json(['id_area' => $area['id_area']])'>{{ $area['nama_area'] }}</span>
+                            </h2>
                             <small class="muted">
-                                ID Area: <strong>{{ $area['id_area'] }}</strong> &middot;
-                                {{ $area['jumlah_lemari'] }} lemari &middot;
-                                {{ $area['jumlah_rak'] }} rak
+                                Kode Area:
+                                <strong class="dbl-edit"
+                                        title="Klik 2x untuk mengubah kode area"
+                                        data-action="{{ route('plp.rak.perbarui_area') }}"
+                                        data-field="id_area_baru"
+                                        data-value="{{ $area['id_area'] }}"
+                                        data-extra='@json(['id_area' => $area['id_area'], 'nama_area' => $area['nama_area']])'>{{ $area['id_area'] }}</strong>
+                                &middot; {{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak
                             </small>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                             <span class="chip ok">{{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak</span>
-                            <details>
-                                <summary style="cursor:pointer;font-size:12.5px;color:var(--theme);font-weight:600">Ubah Area</summary>
-                                <form method="post" action="{{ route('plp.rak.perbarui_area') }}" class="inline" style="margin-top:6px">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="id_area" value="{{ $area['id_area'] }}">
-                                    <input type="hidden" name="area" value="{{ $filter['area'] }}">
-                                    <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
-                                    <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
-                                    <input type="text" name="nama_area" value="{{ $area['nama_area'] }}" maxlength="150" required style="width:220px;padding:5px 8px;font-size:12.5px">
-                                    <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
-                                </form>
-                            </details>
                         </div>
                     </div>
 
@@ -159,25 +178,26 @@
                             <div class="lemari-blok">
                                 <div class="lemari-header">
                                     <div>
-                                        <strong style="font-size:15.5px">{{ $lemari['nama_lemari'] }}</strong>
-                                        <small class="muted">({{ $lemari['nomor_lemari'] }})</small>
+                                        <strong class="dbl-edit"
+                                                style="font-size:15.5px"
+                                                title="Klik 2x untuk mengubah nama lemari"
+                                                data-action="{{ route('plp.rak.perbarui_lemari') }}"
+                                                data-field="nama_lemari"
+                                                data-value="{{ $lemari['nama_lemari'] }}"
+                                                data-extra='@json(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari']])'>{{ $lemari['nama_lemari'] }}</strong>
+                                        <br>
+                                        <small class="muted">
+                                            Kode Lemari:
+                                            <strong class="dbl-edit"
+                                                    title="Klik 2x untuk mengubah kode lemari"
+                                                    data-action="{{ route('plp.rak.perbarui_lemari') }}"
+                                                    data-field="nomor_lemari_baru"
+                                                    data-value="{{ $lemari['nomor_lemari'] }}"
+                                                    data-extra='@json(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari'], 'nama_lemari' => $lemari['nama_lemari']])'>{{ $lemari['nomor_lemari'] }}</strong>
+                                        </small>
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                                         <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
-                                        <details>
-                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Ubah Lemari</summary>
-                                            <form method="post" action="{{ route('plp.rak.perbarui_lemari') }}" class="inline" style="margin-top:6px">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="id_area" value="{{ $lemari['id_area'] }}">
-                                                <input type="hidden" name="nomor_lemari" value="{{ $lemari['nomor_lemari'] }}">
-                                                <input type="hidden" name="area" value="{{ $filter['area'] }}">
-                                                <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
-                                                <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
-                                                <input type="text" name="nama_lemari" value="{{ $lemari['nama_lemari'] }}" maxlength="100" required style="width:200px;padding:5px 8px;font-size:12.5px">
-                                                <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
-                                            </form>
-                                        </details>
                                     </div>
                                 </div>
 
@@ -198,46 +218,45 @@
                                     @foreach ($lemari['daftar_rak'] as $rak)
                                         <div class="rak">
                                             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-                                                <h2 style="margin:0">
-                                                    Rak {{ $rak['nomor_rak'] }}@if ($rak['nama_rak']) &mdash; {{ $rak['nama_rak'] }}@endif
-                                                    <small>{{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}</small>
-                                                </h2>
+                                                <div>
+                                                    <h2 style="margin:0">
+                                                        <span class="dbl-edit"
+                                                              title="Klik 2x untuk mengubah nama rak"
+                                                              data-action="{{ route('plp.rak.perbarui_status') }}"
+                                                              data-field="nama_rak"
+                                                              data-value="{{ $rak['nama_rak'] ?? '' }}"
+                                                              data-extra='@json(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']])'>{{ $rak['nama_rak'] ?: ('Rak ' . $rak['nomor_rak']) }}</span>
+                                                    </h2>
+                                                    <small class="muted">
+                                                        Kode Rak:
+                                                        <strong class="dbl-edit"
+                                                                title="Klik 2x untuk mengubah kode rak"
+                                                                data-action="{{ route('plp.rak.perbarui_status') }}"
+                                                                data-field="nomor_rak_baru"
+                                                                data-value="{{ $rak['nomor_rak'] }}"
+                                                                data-extra='@json(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'nama_rak' => $rak['nama_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']])'>{{ $rak['nomor_rak'] }}</strong>
+                                                        &middot; {{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}
+                                                    </small>
+                                                </div>
                                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                                     <span class="chip {{ $rak['chip_kapasitas'] }}">
                                                         {{ $rak['label_kapasitas'] }}
                                                     </span>
-                                                    <details>
-                                                        <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Ubah Rak</summary>
-                                                        <form method="post" action="{{ route('plp.rak.perbarui_status') }}" class="inline" style="margin-top:6px">
-                                                            @csrf
-                                                            @method('PATCH')
-                                                            <input type="hidden" name="id_area" value="{{ $rak['id_area'] }}">
-                                                            <input type="hidden" name="nomor_lemari" value="{{ $rak['nomor_lemari'] }}">
-                                                            <input type="hidden" name="nomor_rak" value="{{ $rak['nomor_rak'] }}">
-                                                            <input type="hidden" name="area" value="{{ $filter['area'] }}">
-                                                            <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
-                                                            <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
-                                                            <input type="text"
-                                                                   name="nama_rak"
-                                                                   value="{{ $rak['nama_rak'] ?? '' }}"
-                                                                   maxlength="100"
-                                                                   placeholder="Nama rak (opsional)"
-                                                                   style="width:160px;padding:5px 8px;font-size:12.5px">
-                                                            <select name="status_kapasitas" aria-label="Status kapasitas Rak {{ $rak['nomor_rak'] }}" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
-                                                                <option value="kosong" @selected($rak['status_kapasitas'] === 'kosong')>Kosong</option>
-                                                                <option value="terisi" @selected($rak['status_kapasitas'] === 'terisi')>Terisi</option>
-                                                                <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
-                                                                <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
-                                                            </select>
-                                                            <input type="text"
-                                                                   name="keterangan"
-                                                                   value="{{ $rak['keterangan'] ?? '' }}"
-                                                                   maxlength="255"
-                                                                   placeholder="Keterangan rak (opsional)"
-                                                                   style="width:180px;padding:5px 8px;font-size:12.5px">
-                                                            <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
-                                                        </form>
-                                                    </details>
+                                                    <form method="post" action="{{ route('plp.rak.perbarui_status') }}" class="inline" style="margin:0">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="id_area" value="{{ $rak['id_area'] }}">
+                                                        <input type="hidden" name="nomor_lemari" value="{{ $rak['nomor_lemari'] }}">
+                                                        <input type="hidden" name="nomor_rak" value="{{ $rak['nomor_rak'] }}">
+                                                        <input type="hidden" name="nama_rak" value="{{ $rak['nama_rak'] ?? '' }}">
+                                                        <input type="hidden" name="keterangan" value="{{ $rak['keterangan'] ?? '' }}">
+                                                        <select name="status_kapasitas" onchange="this.form.submit()" aria-label="Status kapasitas Rak {{ $rak['nomor_rak'] }}" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
+                                                            <option value="kosong" @selected($rak['status_kapasitas'] === 'kosong')>Kosong</option>
+                                                            <option value="terisi" @selected($rak['status_kapasitas'] === 'terisi')>Terisi</option>
+                                                            <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
+                                                            <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
+                                                        </select>
+                                                    </form>
                                                 </div>
                                             </div>
 
@@ -419,3 +438,67 @@
         </div>
     @endif
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    document.querySelectorAll('.dbl-edit').forEach(function (el) {
+        el.addEventListener('dblclick', function () {
+            if (el.dataset.editing === '1') return;
+            el.dataset.editing = '1';
+
+            const teksAsli = el.textContent;
+            const extra = JSON.parse(el.dataset.extra || '{}');
+
+            const form = document.createElement('form');
+            form.method = 'post';
+            form.action = el.dataset.action;
+            form.className = 'dbl-form';
+
+            const addHidden = (name, val) => {
+                if (val === null || val === undefined) return;
+                const h = document.createElement('input');
+                h.type = 'hidden';
+                h.name = name;
+                h.value = val;
+                form.appendChild(h);
+            };
+
+            addHidden('_token', csrf);
+            addHidden('_method', 'PATCH');
+            Object.entries(extra).forEach(([k, v]) => addHidden(k, v));
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.name = el.dataset.field;
+            input.value = el.dataset.value || '';
+            input.required = el.dataset.field !== 'nama_rak';
+
+            const btn = document.createElement('button');
+            btn.type = 'submit';
+            btn.className = 'btn sec';
+            btn.style.cssText = 'padding:3px 8px;font-size:11.5px';
+            btn.textContent = 'Simpan';
+
+            const batal = () => {
+                el.textContent = teksAsli;
+                el.dataset.editing = '0';
+            };
+
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') batal();
+            });
+
+            form.appendChild(input);
+            form.appendChild(btn);
+            el.textContent = '';
+            el.appendChild(form);
+            input.focus();
+            input.select();
+        });
+    });
+})();
+</script>
+@endpush
