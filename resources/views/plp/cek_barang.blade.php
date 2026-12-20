@@ -90,7 +90,6 @@
                             <th style="text-align:center">Stok Fisik</th>
                             <th style="text-align:center">Selisih</th>
                             <th>Kondisi &amp; Catatan</th>
-                            <th>Keputusan PLP</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -107,8 +106,7 @@
                                 </td>
                                 <td class="col-bahan">
                                     <strong>{{ $o->nama_barang }}</strong><br>
-                                    <small class="muted">{{ $o->kode_barang }} &middot; {{ $o->ukuran }}</small><br>
-                                    <span class="rumus-opname">{{ $o->ringkasan_hitungan }}</span>
+                                    <small class="muted">{{ $o->kode_barang }} &middot; {{ $o->ukuran }}</small>
                                 </td>
                                 <td class="col-angka">
                                     {{ $o->stok_awal }} {{ $o->satuan }}
@@ -143,31 +141,40 @@
                                         </details>
                                     @endif
                                 </td>
-                                <td style="min-width:260px">
-                                    @if ($stokBerubah)
-                                        <span class="chip warn">Stok sekarang {{ $o->stok_sekarang }}</span>
-                                        <small class="muted">berbeda dari stok sistem saat opname</small>
-                                    @endif
-
-                                    <form method="post" action="{{ route('plp.cek_barang.opname.verifikasi', $o->id_opname) }}"
-                                          style="margin-top:6px"
-                                          onsubmit="return confirm('Verifikasi {{ $o->id_opname }} dan ubah stok {{ $o->nama_barang }} menjadi {{ $o->stok_fisik }}?')">
-                                        @csrf
-                                        <input type="text" name="catatan_plp" maxlength="1000" placeholder="Catatan PLP (opsional)" style="width:100%">
+                            </tr>
+                            <tr style="background:#F9FBFA">
+                                <td colspan="10" style="padding:12px 14px">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                                        <span class="rumus-opname" style="margin-top:0">Ringkasan: {{ $o->ringkasan_hitungan }}</span>
                                         @if ($stokBerubah)
-                                            <label style="display:block;margin-top:4px;font-size:12.5px">
-                                                <input type="checkbox" name="timpa_stok" value="1"> Tetap sesuaikan ke stok fisik
-                                            </label>
+                                            <div>
+                                                <span class="chip warn">Stok sekarang {{ $o->stok_sekarang }}</span>
+                                                <small class="muted">berbeda dari stok sistem saat opname</small>
+                                            </div>
                                         @endif
-                                        <button type="submit" class="btn" style="margin-top:6px;padding:7px 12px;font-size:12.5px">Verifikasi</button>
-                                    </form>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;align-items:start">
+                                        <form method="post" action="{{ route('plp.cek_barang.opname.verifikasi', $o->id_opname) }}"
+                                              style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"
+                                              onsubmit="return confirm('Verifikasi {{ $o->id_opname }} dan ubah stok {{ $o->nama_barang }} menjadi {{ $o->stok_fisik }}?')">
+                                            @csrf
+                                            <input type="text" name="catatan_plp" maxlength="1000" placeholder="Catatan PLP (opsional)" style="flex:1;min-width:160px;padding:7px 10px">
+                                            @if ($stokBerubah)
+                                                <label style="margin:0;font-size:12px;display:inline-flex;align-items:center;gap:4px">
+                                                    <input type="checkbox" name="timpa_stok" value="1"> Tetap sesuaikan ke stok fisik
+                                                </label>
+                                            @endif
+                                            <button type="submit" class="btn" style="padding:7px 14px;font-size:12.5px">Verifikasi</button>
+                                        </form>
 
-                                    <form method="post" action="{{ route('plp.cek_barang.opname.tolak', $o->id_opname) }}" style="margin-top:8px">
-                                        @csrf
-                                        <input type="text" name="catatan_plp" minlength="5" maxlength="1000"
-                                               placeholder="Alasan penolakan (wajib)" style="width:100%" required>
-                                        <button type="submit" class="btn sec" style="margin-top:6px;padding:7px 12px;font-size:12.5px">Tolak</button>
-                                    </form>
+                                        <form method="post" action="{{ route('plp.cek_barang.opname.tolak', $o->id_opname) }}"
+                                              style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                            @csrf
+                                            <input type="text" name="catatan_plp" minlength="5" maxlength="1000"
+                                                   placeholder="Alasan penolakan (wajib)" style="flex:1;min-width:160px;padding:7px 10px" required>
+                                            <button type="submit" class="btn sec" style="padding:7px 14px;font-size:12.5px">Tolak</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -202,8 +209,7 @@
                             <tr>
                                 <td class="col-id"><strong>{{ $o->id_opname }}</strong><br><small class="muted">{{ $o->tanggal_opname }}</small></td>
                                 <td class="col-bahan">
-                                    <strong>{{ $o->nama_barang }}</strong><br>
-                                    <span class="rumus-opname">{{ $o->ringkasan_hitungan }}</span>
+                                    <strong>{{ $o->nama_barang }}</strong>
                                 </td>
                                 <td class="col-angka">
                                     {{ $o->stok_awal }}
