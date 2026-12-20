@@ -36,6 +36,36 @@
         </div>
     </div>
 
+    <form method="get" action="{{ route('plp.pengajuan') }}" class="filter">
+        <div>
+            <label for="pengajuanCari">Cari Bahan</label>
+            <input id="pengajuanCari" type="text" name="cari" value="{{ $filter['cari'] ?? '' }}"
+                   placeholder="Kode atau nama bahan...">
+        </div>
+        <div>
+            <label for="filterKandidat">Status Kandidat</label>
+            <select id="filterKandidat" name="status_kandidat">
+                <option value="">Semua Kandidat</option>
+                <option value="perlu_ajukan" @selected(($filter['status_kandidat'] ?? '') === 'perlu_ajukan')>Perlu Diajukan</option>
+                <option value="mencukupi" @selected(($filter['status_kandidat'] ?? '') === 'mencukupi')>Mencukupi</option>
+            </select>
+        </div>
+        <div>
+            <label for="filterRiwayat">Status Riwayat</label>
+            <select id="filterRiwayat" name="status_riwayat">
+                <option value="">Semua Riwayat</option>
+                <option value="menunggu" @selected(($filter['status_riwayat'] ?? '') === 'menunggu')>Menunggu (Kalab / Kajur)</option>
+                <option value="disetujui" @selected(($filter['status_riwayat'] ?? '') === 'disetujui')>Disetujui / Dipesan / Selesai</option>
+                <option value="ditolak" @selected(($filter['status_riwayat'] ?? '') === 'ditolak')>Ditolak</option>
+                <option value="mencukupi" @selected(($filter['status_riwayat'] ?? '') === 'mencukupi')>Mencukupi</option>
+            </select>
+        </div>
+        <div style="flex:0 0 auto;display:flex;gap:8px;align-items:center">
+            <button type="submit" class="btn">Filter</button>
+            <a href="{{ route('plp.pengajuan') }}" class="reset">Reset</a>
+        </div>
+    </form>
+
     <h2>Kandidat Pengadaan per Bahan ({{ $kandidat->count() }})</h2>
 
     @if ($kandidat->isEmpty())
@@ -154,7 +184,7 @@
                                        style="width:100%;padding:5px 8px;margin-bottom:6px">
                                 <details>
                                     <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">
-                                        Rincian {{ $item['rincian_dosen']->count() }} usulan dosen
+                                        Lihat detail ({{ $item['rincian_dosen']->count() }} usulan)
                                     </summary>
                                     <ul style="margin:6px 0 0;padding-left:16px;font-size:12px">
                                         @foreach ($item['rincian_dosen'] as $r)
