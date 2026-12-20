@@ -133,6 +133,8 @@ class PengajuanPengadaanTest extends TestCase
         $id = DB::table('pengajuan_plp')->where('status', 'mencukupi')->value('id_pengajuan_plp');
         $this->assertNotNull($id);
 
+        session()->forget('ok');
+
         $this->get(route('plp.pembelian'))
             ->assertOk()
             ->assertDontSee($id);

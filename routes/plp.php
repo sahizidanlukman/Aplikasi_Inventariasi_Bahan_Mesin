@@ -29,6 +29,7 @@ Route::middleware(['auth', 'role:plp'])
         // Tugas 3: Pengajuan Pengadaan 2 Semester ke Kalab
         Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');
         Route::post('/pengajuan', [PlpController::class, 'ajukanPengadaan'])->name('pengajuan.simpan');
+        Route::post('/pengajuan/mencukupi', [PlpController::class, 'tandaiMencukupi'])->name('pengajuan.mencukupi');
 
         // Tugas 4: Pembelian / Distribusi Pengadaan
         Route::get('/pembelian', [PlpController::class, 'pembelian'])->name('pembelian');
