@@ -13,7 +13,7 @@
         PLP memutuskan: <strong>Ajukan ke Kalab</strong> bila perlu dibeli, atau <strong>Mencukupi</strong> bila stok sudah cukup.
     </p>
 
-    <div class="cards">
+    <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr))">
         <div>
             <span>Kandidat Bahan</span>
             <strong>{{ $statistik['kandidat'] }}</strong>

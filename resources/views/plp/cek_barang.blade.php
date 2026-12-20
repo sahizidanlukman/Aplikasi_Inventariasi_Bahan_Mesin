@@ -11,7 +11,7 @@
         pemasukan dan pengeluaran hanya menandai data sudah dicek (stok sudah berubah saat teknisi mencatat).
     </p>
 
-    <div class="cards">
+    <div class="cards cards-3">
         <div>
             <span>Opname Menunggu</span>
             <strong style="color: {{ $statistik['opname'] > 0 ? 'var(--warn)' : 'var(--ok)' }}">{{ $statistik['opname'] }}</strong>
@@ -104,7 +104,10 @@
                                 <td>
                                     {{ $o->kondisi ?? '-' }}
                                     @if ($o->catatan)
-                                        <br><small class="muted">{{ $o->catatan }}</small>
+                                        <details style="margin-top:4px">
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Lihat detail</summary>
+                                            <small class="muted">{{ $o->catatan }}</small>
+                                        </details>
                                     @endif
                                 </td>
                                 <td style="min-width:260px">
