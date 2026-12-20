@@ -7,28 +7,9 @@
 
 @section('content')
     <p class="sum">
-        Lihat ketersediaan bahan praktikum Lab Fabrikasi, lalu ajukan permintaan pengambilan bahan secara individu.
+        Ajukan pengambilan bahan praktikum individu sesuai mata kuliah dan jobsheet yang sedang berlangsung.
         Permintaan akan ditinjau dan diserahkan oleh Teknisi Lab.
     </p>
-
-    <div class="cards">
-        <div>
-            <span>Total Jenis Bahan</span>
-            <strong>{{ $statistik['total'] }}</strong>
-        </div>
-        <div>
-            <span>Tersedia</span>
-            <strong style="color: var(--ok)">{{ $statistik['tersedia'] }}</strong>
-        </div>
-        <div>
-            <span>Menipis</span>
-            <strong style="color: var(--warn)">{{ $statistik['menipis'] }}</strong>
-        </div>
-        <div>
-            <span>Habis</span>
-            <strong style="color: var(--bad)">{{ $statistik['habis'] }}</strong>
-        </div>
-    </div>
 
     <div class="box" id="formPermintaan">
         <h3>Form Permintaan Pengambilan Bahan Praktikum</h3>
@@ -61,7 +42,7 @@
                     @endforeach
                 </select>
 
-                <p class="muted" id="infoPengajuan" style="margin:8px 0 0;display:none"></p>
+                <div id="infoPengajuan" class="calc" style="margin:8px 0 12px;display:none"></div>
 
                 <div class="grid2">
                     <div>
@@ -105,15 +86,6 @@
                 @endforeach
             </select>
         </div>
-        <div>
-            <label for="filterKetersediaan">Ketersediaan</label>
-            <select id="filterKetersediaan" name="ketersediaan">
-                <option value="">Semua</option>
-                <option value="tersedia" @selected($filter['ketersediaan'] === 'tersedia')>Tersedia</option>
-                <option value="menipis" @selected($filter['ketersediaan'] === 'menipis')>Menipis</option>
-                <option value="habis" @selected($filter['ketersediaan'] === 'habis')>Habis</option>
-            </select>
-        </div>
         <div style="flex:0 0 auto;display:flex;gap:8px;align-items:center">
             <button type="submit" class="btn">Terapkan</button>
             <a href="{{ route('mahasiswa.permintaan') }}" class="reset">Reset</a>
@@ -131,7 +103,6 @@
                         <th>Nama &amp; Spesifikasi</th>
                         <th>Kategori</th>
                         <th>Satuan</th>
-                        <th>Ketersediaan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -147,10 +118,6 @@
                             </td>
                             <td>{{ $barang['nama_kategori'] }}</td>
                             <td>{{ $barang['satuan'] }}</td>
-                            <td>
-                                <span class="chip {{ $barang['kelas_chip'] }}">{{ $barang['label_status'] }}</span>
-                                <br><small class="muted">Stok: {{ $barang['stok'] }} {{ $barang['satuan'] }}</small>
-                            </td>
                         </tr>
                     @endforeach
                 </tbody>
