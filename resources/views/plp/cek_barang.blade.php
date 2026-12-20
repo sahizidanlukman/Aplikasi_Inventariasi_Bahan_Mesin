@@ -49,6 +49,10 @@
                         <tr>
                             <th>Opname</th>
                             <th>Bahan</th>
+                            <th>Stok Awal</th>
+                            <th>Masuk</th>
+                            <th>Keluar</th>
+                            <th>Hitungan</th>
                             <th>Stok Sistem</th>
                             <th>Stok Fisik</th>
                             <th>Selisih</th>
@@ -70,7 +74,27 @@
                                 </td>
                                 <td>
                                     <strong>{{ $o->nama_barang }}</strong><br>
-                                    <small class="muted">{{ $o->kode_barang }} &middot; {{ $o->ukuran }}</small>
+                                    <small class="muted">{{ $o->kode_barang }} &middot; {{ $o->ukuran }}</small><br>
+                                    <small class="muted">{{ $o->ringkasan_hitungan }}</small>
+                                </td>
+                                <td>
+                                    {{ $o->stok_awal }} {{ $o->satuan }}
+                                    @if ($o->stok_awal_perkiraan)
+                                        <br><small class="muted">(perkiraan)</small>
+                                    @endif
+                                </td>
+                                <td>+{{ $o->jumlah_masuk }}</td>
+                                <td>
+                                    -{{ $o->jumlah_keluar }}
+                                    @if ($o->gagal_potong > 0)
+                                        <br><small class="muted">gagal potong: {{ $o->gagal_potong }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <strong>{{ $o->hitungan }}</strong> {{ $o->satuan }}
+                                    @if ($o->hitungan_berbeda)
+                                        <br><span class="chip warn">Beda dari sistem</span>
+                                    @endif
                                 </td>
                                 <td>{{ $o->stok_sistem }} {{ $o->satuan }}</td>
                                 <td>{{ $o->stok_fisik }} {{ $o->satuan }}</td>
@@ -126,7 +150,13 @@
                         <tr>
                             <th>Opname</th>
                             <th>Bahan</th>
-                            <th>Sistem &rarr; Fisik</th>
+                            <th>Stok Awal</th>
+                            <th>Masuk</th>
+                            <th>Keluar</th>
+                            <th>Hitungan</th>
+                            <th>Stok Sistem</th>
+                            <th>Stok Fisik</th>
+                            <th>Selisih</th>
                             <th>Status</th>
                             <th>Catatan PLP</th>
                         </tr>
@@ -135,8 +165,32 @@
                         @foreach ($riwayatOpname as $o)
                             <tr>
                                 <td><strong>{{ $o->id_opname }}</strong><br><small class="muted">{{ $o->tanggal_opname }}</small></td>
-                                <td>{{ $o->nama_barang }}</td>
-                                <td>{{ $o->stok_sistem }} &rarr; {{ $o->stok_fisik }} {{ $o->satuan }}</td>
+                                <td>
+                                    {{ $o->nama_barang }}<br>
+                                    <small class="muted">{{ $o->ringkasan_hitungan }}</small>
+                                </td>
+                                <td>
+                                    {{ $o->stok_awal }}
+                                    @if ($o->stok_awal_perkiraan)
+                                        <br><small class="muted">(perkiraan)</small>
+                                    @endif
+                                </td>
+                                <td>+{{ $o->jumlah_masuk }}</td>
+                                <td>
+                                    -{{ $o->jumlah_keluar }}
+                                    @if ($o->gagal_potong > 0)
+                                        <br><small class="muted">gagal potong: {{ $o->gagal_potong }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <strong>{{ $o->hitungan }}</strong>
+                                    @if ($o->hitungan_berbeda)
+                                        <br><span class="chip warn">Beda</span>
+                                    @endif
+                                </td>
+                                <td>{{ $o->stok_sistem }} {{ $o->satuan }}</td>
+                                <td>{{ $o->stok_fisik }} {{ $o->satuan }}</td>
+                                <td>{{ $o->selisih > 0 ? '+' : '' }}{{ $o->selisih }}</td>
                                 <td>
                                     <span class="chip {{ $o->status === 'terverifikasi' ? 'ok' : 'bad' }}">
                                         {{ $o->status === 'terverifikasi' ? 'TERVERIFIKASI' : 'DITOLAK' }}

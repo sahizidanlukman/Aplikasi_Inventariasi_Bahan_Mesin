@@ -438,7 +438,41 @@ class DatabaseSeeder extends Seeder
             ['id_pengajuan_dosen' => 'PDSN-2026-005', 'kode_barang' => 'MPK-0028', 'jumlah_diminta' => 60, 'id_pengajuan_plp' => null],
         ]);
 
+        DB::table('pengeluaran')->insertOrIgnore([
+            [
+                'id_pengeluaran' => 'KLR-2026-001',
+                'nip_teknisi' => '199205102018031002',
+                'tanggal_keluar' => now()->subDays(4)->toDateString(),
+                'keperluan' => 'Praktikum Pemesinan Bubut',
+                'catatan' => 'Pengeluaran 1 batang Baja Pejal ST37',
+                'dicek_plp' => 1,
+            ],
+        ]);
+
+        DB::table('detail_pengeluaran')->insertOrIgnore([
+            [
+                'id_pengeluaran' => 'KLR-2026-001',
+                'kode_barang' => 'MPK-0012',
+                'jumlah_keluar' => 1,
+                'gagal_potong' => 0,
+            ],
+        ]);
+
         DB::table('stock_opname')->insertOrIgnore([
+            [
+                'id_opname' => 'OPN-2026-000',
+                'kode_barang' => 'MPK-0012',
+                'nip_teknisi' => '199205102018031002',
+                'nip_plp' => '198801012015041001',
+                'tanggal_opname' => now()->subDays(5)->toDateString(),
+                'stok_sistem' => 2,
+                'stok_fisik' => 2,
+                'selisih' => 0,
+                'kondisi' => 'Sesuai / Baik',
+                'catatan' => 'Opname awal bulan',
+                'status' => 'terverifikasi',
+                'catatan_plp' => 'Terverifikasi',
+            ],
             [
                 'id_opname' => 'OPN-2026-001',
                 'kode_barang' => 'MPK-0012',
