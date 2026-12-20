@@ -440,6 +440,7 @@ class PlpController extends Controller
         $filter = [
             'dari' => $request->query('dari'),
             'sampai' => $request->query('sampai'),
+            'status' => (string) $request->query('status', 'aktif'),
         ];
 
         $dataLaporan = $this->layananRekap->laporanPengadaan($filter);
@@ -449,7 +450,11 @@ class PlpController extends Controller
             'activeKey' => 'plp_laporan',
             'filter' => $filter,
             'daftarPengajuan' => $dataLaporan['daftar_pengajuan'],
+            'subtotalMenunggu' => $dataLaporan['subtotal_menunggu'],
+            'subtotalDisetujui' => $dataLaporan['subtotal_disetujui'],
+            'totalDitolak' => $dataLaporan['total_ditolak'],
             'totalKeseluruhan' => $dataLaporan['total_keseluruhan'],
+            'jumlahTanpaHarga' => $dataLaporan['jumlah_tanpa_harga'],
             'daftarMencukupi' => $dataLaporan['daftar_mencukupi'],
         ]));
     }
