@@ -178,6 +178,7 @@ class PlpController extends Controller
             'nomor_lemari' => ['required', 'string', 'max:20'],
             'nomor_rak' => ['required', 'string', 'max:20'],
             'status_kapasitas' => ['required', 'in:kosong,terisi,hampir_penuh,penuh'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
 
         $this->layananInventaris->perbaruiStatusKapasitasRak(
@@ -185,11 +186,12 @@ class PlpController extends Controller
             $data['nomor_lemari'],
             $data['nomor_rak'],
             $data['status_kapasitas'],
+            $data['keterangan'] ?? null,
         );
 
         return redirect()
             ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
-            ->with('ok', "Status kapasitas Rak {$data['nomor_rak']} diperbarui.");
+            ->with('ok', "Informasi Rak {$data['nomor_rak']} berhasil diperbarui.");
     }
 
     public function tinjau(Request $request): View

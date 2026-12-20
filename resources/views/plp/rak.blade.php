@@ -135,12 +135,7 @@
                             </small>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                            <span class="chip ok">Total di Rak: {{ $area['total_unit_rak'] }} unit</span>
-                            @if ($area['penempatan_area']->isNotEmpty())
-                                <span class="chip ok">
-                                    Tabel penempatan_area: {{ $area['penempatan_area']->sum('jumlah_di_area') }} unit
-                                </span>
-                            @endif
+                            <span class="chip ok">{{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak</span>
                         </div>
                     </div>
 
@@ -156,7 +151,6 @@
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                                         <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
-                                        <span class="chip ok">{{ $lemari['total_unit_rak'] }} unit</span>
                                     </div>
                                 </div>
 
@@ -200,6 +194,12 @@
                                                             <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
                                                             <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
                                                         </select>
+                                                        <input type="text"
+                                                               name="keterangan"
+                                                               value="{{ $rak['keterangan'] ?? '' }}"
+                                                               maxlength="255"
+                                                               placeholder="Keterangan rak (opsional)"
+                                                               style="width:200px;padding:5px 8px;font-size:12.5px">
                                                         <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
                                                     </form>
                                                 </div>
@@ -210,8 +210,10 @@
                                             </div>
                                             <p class="stats">
                                                 Status rak: <strong>{{ $rak['label_kapasitas'] }}</strong> &middot;
-                                                Total unit tercatat: <strong>{{ $rak['total_terisi'] }}</strong> &middot;
                                                 Jumlah jenis barang: <strong>{{ $rak['daftar_barang']->count() }}</strong>
+                                                @if ($rak['keterangan'])
+                                                    &middot; Keterangan: <strong>{{ $rak['keterangan'] }}</strong>
+                                                @endif
                                             </p>
 
                                             @if ($rak['daftar_barang']->isEmpty())

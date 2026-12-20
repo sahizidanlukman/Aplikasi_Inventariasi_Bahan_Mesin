@@ -386,15 +386,23 @@ class LayananInventarisPlp
     }
 
     /**
-     * Memperbarui status kapasitas rak (kosong, terisi, hampir_penuh, penuh).
+     * Memperbarui status kapasitas dan keterangan rak.
      */
-    public function perbaruiStatusKapasitasRak(string $idArea, string $nomorLemari, string $nomorRak, string $statusKapasitas): void
-    {
+    public function perbaruiStatusKapasitasRak(
+        string $idArea,
+        string $nomorLemari,
+        string $nomorRak,
+        string $statusKapasitas,
+        ?string $keterangan = null
+    ): void {
         DB::table('rak')
             ->where('id_area', $idArea)
             ->where('nomor_lemari', $nomorLemari)
             ->where('nomor_rak', $nomorRak)
-            ->update(['status_kapasitas' => $statusKapasitas]);
+            ->update([
+                'status_kapasitas' => $statusKapasitas,
+                'keterangan' => $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : null,
+            ]);
     }
 
     /**
@@ -496,6 +504,7 @@ class LayananInventarisPlp
                                     'status_kapasitas' => $statusKapasitas,
                                     'label_kapasitas' => $labelKapasitas,
                                     'chip_kapasitas' => $chipKapasitas,
+                                    'keterangan' => $rak->keterangan,
                                     'persen_okupansi' => $persenVisual,
                                     'daftar_barang' => $isiRak->values(),
                                 ];
