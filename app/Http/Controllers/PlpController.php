@@ -168,6 +168,30 @@ class PlpController extends Controller
         ]));
     }
 
+    /**
+     * Memperbarui status kapasitas rak (kosong, terisi, hampir_penuh, penuh).
+     */
+    public function perbaruiStatusRak(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nomor_rak' => ['required', 'string', 'max:20'],
+            'status_kapasitas' => ['required', 'in:kosong,terisi,hampir_penuh,penuh'],
+        ]);
+
+        $this->layananInventaris->perbaruiStatusKapasitasRak(
+            $data['id_area'],
+            $data['nomor_lemari'],
+            $data['nomor_rak'],
+            $data['status_kapasitas'],
+        );
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', "Status kapasitas Rak {$data['nomor_rak']} diperbarui.");
+    }
+
     public function tinjau(Request $request): View
     {
         $status = (string) $request->query('status', 'menunggu');

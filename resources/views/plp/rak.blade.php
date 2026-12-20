@@ -181,16 +181,36 @@
                                                     Rak {{ $rak['nomor_rak'] }}
                                                     <small>{{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}</small>
                                                 </h2>
-                                                <span class="chip {{ $rak['persen_okupansi'] >= 90 ? 'warn' : 'ok' }}">
-                                                    Terisi {{ $rak['total_terisi'] }} / {{ $rak['kapasitas'] }} ({{ $rak['persen_okupansi'] }}%)
-                                                </span>
+                                                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                                                    <span class="chip {{ $rak['chip_kapasitas'] }}">
+                                                        {{ $rak['label_kapasitas'] }}
+                                                    </span>
+                                                    <form method="post" action="{{ route('plp.rak.perbarui_status') }}" class="inline" style="margin:0">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <input type="hidden" name="id_area" value="{{ $rak['id_area'] }}">
+                                                        <input type="hidden" name="nomor_lemari" value="{{ $rak['nomor_lemari'] }}">
+                                                        <input type="hidden" name="nomor_rak" value="{{ $rak['nomor_rak'] }}">
+                                                        <input type="hidden" name="area" value="{{ $filter['area'] }}">
+                                                        <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
+                                                        <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
+                                                        <select name="status_kapasitas" aria-label="Status kapasitas Rak {{ $rak['nomor_rak'] }}" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
+                                                            <option value="kosong" @selected($rak['status_kapasitas'] === 'kosong')>Kosong</option>
+                                                            <option value="terisi" @selected($rak['status_kapasitas'] === 'terisi')>Terisi</option>
+                                                            <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
+                                                            <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
+                                                        </select>
+                                                        <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                                    </form>
+                                                </div>
                                             </div>
 
                                             <div class="bar">
-                                                <i style="width: {{ $rak['persen_okupansi'] }}%"></i>
+                                                <i style="width: {{ $rak['persen_okupansi'] }}%; background: {{ $rak['chip_kapasitas'] === 'bad' ? 'var(--bad)' : ($rak['chip_kapasitas'] === 'warn' ? 'var(--warn)' : 'var(--theme)') }}"></i>
                                             </div>
                                             <p class="stats">
-                                                Sisa kapasitas rak: <strong>{{ $rak['sisa_kapasitas'] }}</strong> &middot;
+                                                Status rak: <strong>{{ $rak['label_kapasitas'] }}</strong> &middot;
+                                                Total unit tercatat: <strong>{{ $rak['total_terisi'] }}</strong> &middot;
                                                 Jumlah jenis barang: <strong>{{ $rak['daftar_barang']->count() }}</strong>
                                             </p>
 

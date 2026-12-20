@@ -386,6 +386,18 @@ class LayananInventarisPlp
     }
 
     /**
+     * Memperbarui status kapasitas rak (kosong, terisi, hampir_penuh, penuh).
+     */
+    public function perbaruiStatusKapasitasRak(string $idArea, string $nomorLemari, string $nomorRak, string $statusKapasitas): void
+    {
+        DB::table('rak')
+            ->where('id_area', $idArea)
+            ->where('nomor_lemari', $nomorLemari)
+            ->where('nomor_rak', $nomorRak)
+            ->update(['status_kapasitas' => $statusKapasitas]);
+    }
+
+    /**
      * Mengambil hierarki lengkap Area -> Lemari -> Rak beserta data penempatan
      * dari tabel penempatan_area, penempatan_lemari, dan penempatan_rak.
      *
@@ -467,19 +479,24 @@ class LayananInventarisPlp
                                 }
 
                                 $totalTerisi = (int) $isiRak->sum('jumlah_di_rak');
-                                $kapasitas = max(0, (int) $rak->kapasitas);
-                                $persenOkupansi = $kapasitas > 0
-                                    ? min(100, (int) round(($totalTerisi / $kapasitas) * 100))
-                                    : 0;
+                                $statusKapasitas = $rak->status_kapasitas ?: ($totalTerisi > 0 ? 'terisi' : 'kosong');
+                                [$labelKapasitas, $chipKapasitas, $persenVisual] = match ($statusKapasitas) {
+                                    'kosong' => ['Kosong', 'ok', 0],
+                                    'hampir_penuh' => ['Hampir Penuh', 'warn', 85],
+                                    'penuh' => ['Penuh', 'bad', 100],
+                                    default => ['Terisi', 'ok', 50],
+                                };
 
                                 return [
                                     'id_area' => $rak->id_area,
                                     'nomor_lemari' => $rak->nomor_lemari,
                                     'nomor_rak' => $rak->nomor_rak,
-                                    'kapasitas' => $kapasitas,
+                                    'kapasitas' => max(0, (int) $rak->kapasitas),
                                     'total_terisi' => $totalTerisi,
-                                    'sisa_kapasitas' => max(0, $kapasitas - $totalTerisi),
-                                    'persen_okupansi' => $persenOkupansi,
+                                    'status_kapasitas' => $statusKapasitas,
+                                    'label_kapasitas' => $labelKapasitas,
+                                    'chip_kapasitas' => $chipKapasitas,
+                                    'persen_okupansi' => $persenVisual,
                                     'daftar_barang' => $isiRak->values(),
                                 ];
                             })

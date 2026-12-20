@@ -180,5 +180,20 @@ class ModulStokDanLokasiPlpTest extends TestCase
         $responsRekap->assertOk()
             ->assertSee('Kuningan Batangan')
             ->assertSee('300');
+
+        $this->patch(route('plp.rak.perbarui_status'), [
+            'id_area' => 'AR-01',
+            'nomor_lemari' => 'LM-01',
+            'nomor_rak' => 'A-01',
+            'status_kapasitas' => 'hampir_penuh',
+        ])->assertRedirect(route('plp.rak'))
+            ->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('rak', [
+            'id_area' => 'AR-01',
+            'nomor_lemari' => 'LM-01',
+            'nomor_rak' => 'A-01',
+            'status_kapasitas' => 'hampir_penuh',
+        ]);
     }
 }
