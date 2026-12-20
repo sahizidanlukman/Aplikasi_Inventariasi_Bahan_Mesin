@@ -156,7 +156,7 @@
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                                         <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
-                                        <span class="chip ok">{{ $lemari['total_unit_rak'] }} / {{ $lemari['total_kapasitas'] }} kapasitas</span>
+                                        <span class="chip ok">{{ $lemari['total_unit_rak'] }} unit</span>
                                     </div>
                                 </div>
 

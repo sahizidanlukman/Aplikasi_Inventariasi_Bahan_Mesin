@@ -141,7 +141,7 @@
                             <span class="chip ok">{{ $area['total_unit'] }} unit</span>
                         </div>
                         <small class="muted">
-                            {{ $area['id_area'] }} &middot; {{ $area['total_lemari'] }} lemari &middot; {{ $area['total_rak'] }} rak (kapasitas {{ $area['total_kapasitas'] }})
+                            {{ $area['id_area'] }} &middot; {{ $area['total_lemari'] }} lemari &middot; {{ $area['total_rak'] }} rak
                         </small>
                     </div>
                 @empty
