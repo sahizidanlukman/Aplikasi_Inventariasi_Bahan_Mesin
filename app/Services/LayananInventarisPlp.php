@@ -385,6 +385,60 @@ class LayananInventarisPlp
         ]);
     }
 
+    public function tambahArea(string $idArea, string $namaArea): void
+    {
+        $kode = strtoupper(trim($idArea));
+
+        if (DB::table('area')->where('id_area', $kode)->exists()) {
+            throw new \DomainException("Kode Area {$kode} sudah terdaftar.");
+        }
+
+        DB::table('area')->insert([
+            'id_area' => $kode,
+            'nama_area' => trim($namaArea),
+        ]);
+    }
+
+    public function tambahLemari(string $idArea, string $nomorLemari, string $namaLemari): void
+    {
+        $nomor = strtoupper(trim($nomorLemari));
+
+        if (DB::table('lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomor)->exists()) {
+            throw new \DomainException("Kode Lemari {$nomor} sudah terdaftar di area {$idArea}.");
+        }
+
+        DB::table('lemari')->insert([
+            'id_area' => $idArea,
+            'nomor_lemari' => $nomor,
+            'nama_lemari' => trim($namaLemari),
+        ]);
+    }
+
+    public function tambahRak(
+        string $idArea,
+        string $nomorLemari,
+        string $nomorRak,
+        ?string $namaRak = null,
+        string $statusKapasitas = 'kosong',
+        ?string $keterangan = null
+    ): void {
+        $nomor = strtoupper(trim($nomorRak));
+
+        if (DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomor)->exists()) {
+            throw new \DomainException("Kode Rak {$nomor} sudah terdaftar di lemari {$nomorLemari}.");
+        }
+
+        DB::table('rak')->insert([
+            'id_area' => $idArea,
+            'nomor_lemari' => $nomorLemari,
+            'nomor_rak' => $nomor,
+            'nama_rak' => $namaRak !== null && trim($namaRak) !== '' ? trim($namaRak) : null,
+            'kapasitas' => 0,
+            'status_kapasitas' => $statusKapasitas,
+            'keterangan' => $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : null,
+        ]);
+    }
+
     public function perbaruiNamaArea(string $idAreaLama, string $namaArea, ?string $idAreaBaru = null): void
     {
         $idBaru = strtoupper(trim((string) ($idAreaBaru ?: $idAreaLama)));

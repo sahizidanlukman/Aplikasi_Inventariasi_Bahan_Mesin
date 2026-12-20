@@ -138,6 +138,18 @@
             </div>
         </form>
 
+        <div class="box" style="padding:14px 18px">
+            <details>
+                <summary style="cursor:pointer;font-size:13.5px;color:var(--theme);font-weight:700">+ Tambah Area Baru</summary>
+                <form method="post" action="{{ route('plp.rak.tambah_area') }}" class="inline" style="margin-top:10px">
+                    @csrf
+                    <input type="text" name="id_area" maxlength="20" placeholder="Kode Area (mis. AR-03)" required style="width:180px">
+                    <input type="text" name="nama_area" maxlength="150" placeholder="Nama Area (mis. Area CNC)" required style="width:260px">
+                    <button type="submit" class="btn" style="padding:7px 14px;font-size:12.5px">Simpan Area</button>
+                </form>
+            </details>
+        </div>
+
         @if ($hierarkiArea->isEmpty())
             <div class="empty">
                 Tidak ada lokasi atau penempatan barang yang cocok dengan filter pencarian.
@@ -168,6 +180,16 @@
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                             <span class="chip ok">{{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak</span>
+                            <details>
+                                <summary style="cursor:pointer;font-size:12.5px;color:var(--theme);font-weight:700">+ Tambah Lemari</summary>
+                                <form method="post" action="{{ route('plp.rak.tambah_lemari') }}" class="inline" style="margin-top:6px">
+                                    @csrf
+                                    <input type="hidden" name="id_area" value="{{ $area['id_area'] }}">
+                                    <input type="text" name="nomor_lemari" maxlength="20" placeholder="Kode (mis. LM-04)" required style="width:140px;padding:5px 8px;font-size:12.5px">
+                                    <input type="text" name="nama_lemari" maxlength="100" placeholder="Nama Lemari" required style="width:190px;padding:5px 8px;font-size:12.5px">
+                                    <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                </form>
+                            </details>
                         </div>
                     </div>
 
@@ -198,6 +220,23 @@
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                                         <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
+                                        <details>
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:700">+ Tambah Rak</summary>
+                                            <form method="post" action="{{ route('plp.rak.tambah_rak') }}" class="inline" style="margin-top:6px">
+                                                @csrf
+                                                <input type="hidden" name="id_area" value="{{ $lemari['id_area'] }}">
+                                                <input type="hidden" name="nomor_lemari" value="{{ $lemari['nomor_lemari'] }}">
+                                                <input type="text" name="nomor_rak" maxlength="20" placeholder="Kode (mis. A-04)" required style="width:125px;padding:5px 8px;font-size:12.5px">
+                                                <input type="text" name="nama_rak" maxlength="100" placeholder="Nama Rak (opsional)" style="width:165px;padding:5px 8px;font-size:12.5px">
+                                                <select name="status_kapasitas" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
+                                                    <option value="kosong">Kosong</option>
+                                                    <option value="terisi">Terisi</option>
+                                                    <option value="hampir_penuh">Hampir Penuh</option>
+                                                    <option value="penuh">Penuh</option>
+                                                </select>
+                                                <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                            </form>
+                                        </details>
                                     </div>
                                 </div>
 

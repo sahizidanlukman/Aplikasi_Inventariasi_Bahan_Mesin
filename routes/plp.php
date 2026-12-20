@@ -16,8 +16,11 @@ Route::middleware(['auth', 'role:plp'])
         Route::delete('/stok/{kodeBarang}', [PlpController::class, 'hapusBarang'])->name('stok.hapus');
 
         Route::get('/rak', [PlpController::class, 'lokasi'])->name('rak');
+        Route::post('/rak/area', [PlpController::class, 'tambahArea'])->name('rak.tambah_area');
         Route::patch('/rak/area', [PlpController::class, 'perbaruiArea'])->name('rak.perbarui_area');
+        Route::post('/rak/lemari', [PlpController::class, 'tambahLemari'])->name('rak.tambah_lemari');
         Route::patch('/rak/lemari', [PlpController::class, 'perbaruiLemari'])->name('rak.perbarui_lemari');
+        Route::post('/rak/rak', [PlpController::class, 'tambahRak'])->name('rak.tambah_rak');
         Route::patch('/rak/status', [PlpController::class, 'perbaruiStatusRak'])->name('rak.perbarui_status');
 
         Route::get('/peringatan', [PlpController::class, 'peringatanStok'])->name('peringatan');
