@@ -24,7 +24,7 @@ class PengajuanPengadaanTest extends TestCase
         $this->get(route('plp.pengajuan'))
             ->assertOk()
             ->assertSee('Plat Baja 1 mm')
-            ->assertSee('2 usulan dosen')
+            ->assertSee('Lihat detail (2 usulan)')
             ->assertSee('Aluminium Batangan')
             ->assertSee('Ajukan ke Kalab')
             ->assertSee('Mencukupi');
