@@ -3,6 +3,7 @@
 namespace Tests\Feature\Plp;
 
 use App\Models\Barang;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        $this->actingAs(User::where('role', 'plp')->firstOrFail());
     }
 
     public function test_dashboard_plp_menampilkan_ringkasan_stok_dan_area(): void
@@ -129,7 +131,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
             ->assertDontSee('MPK-0018');
 
         $responsUpdate = $this->patch(route('plp.peringatan.perbarui_minimum', 'MPK-0012'), [
-            'minimum' => 5,
+            'minimum' => 1,
         ]);
 
         $responsUpdate->assertRedirect(route('plp.peringatan'))
@@ -137,7 +139,7 @@ class ModulStokDanLokasiPlpTest extends TestCase
 
         $this->assertDatabaseHas('barang', [
             'kode_barang' => 'MPK-0012',
-            'minimum' => 5,
+            'minimum' => 1,
         ]);
 
         $this->get(route('plp.peringatan'))
@@ -178,5 +180,54 @@ class ModulStokDanLokasiPlpTest extends TestCase
         $responsRekap->assertOk()
             ->assertSee('Kuningan Batangan')
             ->assertSee('300');
+
+        $this->patch(route('plp.rak.perbarui_status'), [
+            'id_area' => 'AR-01',
+            'nomor_lemari' => 'LM-01',
+            'nomor_rak' => 'A-01',
+            'status_kapasitas' => 'hampir_penuh',
+        ])->assertRedirect(route('plp.rak'))
+            ->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('rak', [
+            'id_area' => 'AR-01',
+            'nomor_lemari' => 'LM-01',
+            'nomor_rak' => 'A-01',
+            'status_kapasitas' => 'hampir_penuh',
+        ]);
+    }
+
+    public function test_plp_dapat_menambah_area_lemari_dan_rak_baru(): void
+    {
+        $this->post(route('plp.rak.tambah_area'), [
+            'id_area' => 'ar-03',
+            'nama_area' => 'Area CNC',
+        ])->assertRedirect(route('plp.rak'))->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('area', ['id_area' => 'AR-03', 'nama_area' => 'Area CNC']);
+
+        $this->post(route('plp.rak.tambah_lemari'), [
+            'id_area' => 'AR-03',
+            'nomor_lemari' => 'lm-04',
+            'nama_lemari' => 'Lemari CNC 1',
+        ])->assertRedirect(route('plp.rak'))->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('lemari', ['id_area' => 'AR-03', 'nomor_lemari' => 'LM-04']);
+
+        $this->post(route('plp.rak.tambah_rak'), [
+            'id_area' => 'AR-03',
+            'nomor_lemari' => 'LM-04',
+            'nomor_rak' => 'a-04',
+            'nama_rak' => 'Rak Mata Potong',
+            'status_kapasitas' => 'kosong',
+        ])->assertRedirect(route('plp.rak'))->assertSessionHas('ok');
+
+        $this->assertDatabaseHas('rak', [
+            'id_area' => 'AR-03',
+            'nomor_lemari' => 'LM-04',
+            'nomor_rak' => 'A-04',
+            'nama_rak' => 'Rak Mata Potong',
+            'status_kapasitas' => 'kosong',
+        ]);
     }
 }

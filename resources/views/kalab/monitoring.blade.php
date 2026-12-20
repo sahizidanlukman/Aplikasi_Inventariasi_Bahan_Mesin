@@ -51,8 +51,8 @@
                         <option value="{{ $st }}" @selected($status === $st)>{{ ucfirst($st) }}</option>
                     @endforeach
                 @else
-                    @foreach(['menunggu', 'disetujui', 'ditolak', 'dipesan', 'selesai'] as $st)
-                        <option value="{{ $st }}" @selected($status === $st)>{{ ucfirst($st) }}</option>
+                    @foreach(['menunggu', 'menunggu_kajur', 'disetujui', 'ditolak', 'dipesan', 'selesai'] as $st)
+                        <option value="{{ $st }}" @selected($status === $st)>{{ ucwords(str_replace('_', ' ', $st)) }}</option>
                     @endforeach
                 @endif
             </select>
@@ -182,10 +182,10 @@
                                     Usulan pesan: <strong>{{ $pp->pesan ?? 0 }}</strong>
                                 </td>
                                 <td>
-                                    <span class="chip {{ $chip }}">{{ strtoupper($pp->status) }}</span>
+                                    <span class="chip {{ $chip }}">{{ strtoupper(str_replace('_', ' ', $pp->status)) }}</span>
                                     @if($pp->status_persetujuan)
                                         <div style="font-size:12px;margin-top:4px">
-                                            Kalab: <strong>{{ ucfirst($pp->status_persetujuan) }}</strong>
+                                            Tahap: <strong>{{ ucwords(str_replace('_', ' ', (string) $pp->status_persetujuan)) }}</strong>
                                             ({{ $pp->tanggal_persetujuan ?? '-' }})
                                         </div>
                                     @endif

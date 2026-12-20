@@ -385,6 +385,263 @@ class LayananInventarisPlp
         ]);
     }
 
+    public function tambahArea(string $idArea, string $namaArea): void
+    {
+        $kode = strtoupper(trim($idArea));
+
+        if (DB::table('area')->where('id_area', $kode)->exists()) {
+            throw new \DomainException("Kode Area {$kode} sudah terdaftar.");
+        }
+
+        DB::table('area')->insert([
+            'id_area' => $kode,
+            'nama_area' => trim($namaArea),
+        ]);
+    }
+
+    public function tambahLemari(string $idArea, string $nomorLemari, string $namaLemari): void
+    {
+        $nomor = strtoupper(trim($nomorLemari));
+
+        if (DB::table('lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomor)->exists()) {
+            throw new \DomainException("Kode Lemari {$nomor} sudah terdaftar di area {$idArea}.");
+        }
+
+        DB::table('lemari')->insert([
+            'id_area' => $idArea,
+            'nomor_lemari' => $nomor,
+            'nama_lemari' => trim($namaLemari),
+        ]);
+    }
+
+    public function tambahRak(
+        string $idArea,
+        string $nomorLemari,
+        string $nomorRak,
+        ?string $namaRak = null,
+        string $statusKapasitas = 'kosong',
+        ?string $keterangan = null
+    ): void {
+        $nomor = strtoupper(trim($nomorRak));
+
+        if (DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomor)->exists()) {
+            throw new \DomainException("Kode Rak {$nomor} sudah terdaftar di lemari {$nomorLemari}.");
+        }
+
+        DB::table('rak')->insert([
+            'id_area' => $idArea,
+            'nomor_lemari' => $nomorLemari,
+            'nomor_rak' => $nomor,
+            'nama_rak' => $namaRak !== null && trim($namaRak) !== '' ? trim($namaRak) : null,
+            'kapasitas' => 0,
+            'status_kapasitas' => $statusKapasitas,
+            'keterangan' => $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : null,
+        ]);
+    }
+
+    public function perbaruiNamaArea(string $idAreaLama, string $namaArea, ?string $idAreaBaru = null): void
+    {
+        $idBaru = strtoupper(trim((string) ($idAreaBaru ?: $idAreaLama)));
+        $nama = trim($namaArea);
+
+        DB::transaction(function () use ($idAreaLama, $idBaru, $nama): void {
+            if ($idBaru === $idAreaLama) {
+                DB::table('area')->where('id_area', $idAreaLama)->update(['nama_area' => $nama]);
+
+                return;
+            }
+
+            if (DB::table('area')->where('id_area', $idBaru)->exists()) {
+                throw new \DomainException("Kode Area {$idBaru} sudah digunakan.");
+            }
+
+            DB::table('area')->insert(['id_area' => $idBaru, 'nama_area' => $nama]);
+
+            foreach (DB::table('lemari')->where('id_area', $idAreaLama)->get() as $l) {
+                DB::table('lemari')->insert([
+                    'id_area' => $idBaru,
+                    'nomor_lemari' => $l->nomor_lemari,
+                    'nama_lemari' => $l->nama_lemari,
+                ]);
+            }
+
+            foreach (DB::table('rak')->where('id_area', $idAreaLama)->get() as $r) {
+                DB::table('rak')->insert([
+                    'id_area' => $idBaru,
+                    'nomor_lemari' => $r->nomor_lemari,
+                    'nomor_rak' => $r->nomor_rak,
+                    'nama_rak' => $r->nama_rak ?? null,
+                    'kapasitas' => $r->kapasitas,
+                    'status_kapasitas' => $r->status_kapasitas ?? null,
+                    'keterangan' => $r->keterangan ?? null,
+                ]);
+            }
+
+            foreach (DB::table('penempatan_rak')->where('id_area', $idAreaLama)->get() as $pr) {
+                DB::table('penempatan_rak')->insert([
+                    'id_area' => $idBaru,
+                    'nomor_lemari' => $pr->nomor_lemari,
+                    'nomor_rak' => $pr->nomor_rak,
+                    'kode_barang' => $pr->kode_barang,
+                    'jumlah_di_rak' => $pr->jumlah_di_rak,
+                ]);
+            }
+
+            foreach (DB::table('penempatan_lemari')->where('id_area', $idAreaLama)->get() as $pl) {
+                DB::table('penempatan_lemari')->insert([
+                    'id_area' => $idBaru,
+                    'nomor_lemari' => $pl->nomor_lemari,
+                    'kode_barang' => $pl->kode_barang,
+                    'jumlah_di_lemari' => $pl->jumlah_di_lemari,
+                ]);
+            }
+
+            foreach (DB::table('penempatan_area')->where('id_area', $idAreaLama)->get() as $pa) {
+                DB::table('penempatan_area')->insert([
+                    'id_area' => $idBaru,
+                    'kode_barang' => $pa->kode_barang,
+                    'jumlah_di_area' => $pa->jumlah_di_area,
+                ]);
+            }
+
+            DB::table('penempatan_rak')->where('id_area', $idAreaLama)->delete();
+            DB::table('penempatan_lemari')->where('id_area', $idAreaLama)->delete();
+            DB::table('penempatan_area')->where('id_area', $idAreaLama)->delete();
+            DB::table('rak')->where('id_area', $idAreaLama)->delete();
+            DB::table('lemari')->where('id_area', $idAreaLama)->delete();
+            DB::table('area')->where('id_area', $idAreaLama)->delete();
+        });
+    }
+
+    public function perbaruiNamaLemari(string $idArea, string $nomorLemariLama, string $namaLemari, ?string $nomorLemariBaru = null): void
+    {
+        $nomorBaru = strtoupper(trim((string) ($nomorLemariBaru ?: $nomorLemariLama)));
+        $nama = trim($namaLemari);
+
+        DB::transaction(function () use ($idArea, $nomorLemariLama, $nomorBaru, $nama): void {
+            if ($nomorBaru === $nomorLemariLama) {
+                DB::table('lemari')
+                    ->where('id_area', $idArea)
+                    ->where('nomor_lemari', $nomorLemariLama)
+                    ->update(['nama_lemari' => $nama]);
+
+                return;
+            }
+
+            if (DB::table('lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomorBaru)->exists()) {
+                throw new \DomainException("Kode Lemari {$nomorBaru} sudah digunakan di area {$idArea}.");
+            }
+
+            DB::table('lemari')->insert([
+                'id_area' => $idArea,
+                'nomor_lemari' => $nomorBaru,
+                'nama_lemari' => $nama,
+            ]);
+
+            foreach (DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->get() as $r) {
+                DB::table('rak')->insert([
+                    'id_area' => $idArea,
+                    'nomor_lemari' => $nomorBaru,
+                    'nomor_rak' => $r->nomor_rak,
+                    'nama_rak' => $r->nama_rak ?? null,
+                    'kapasitas' => $r->kapasitas,
+                    'status_kapasitas' => $r->status_kapasitas ?? null,
+                    'keterangan' => $r->keterangan ?? null,
+                ]);
+            }
+
+            foreach (DB::table('penempatan_rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->get() as $pr) {
+                DB::table('penempatan_rak')->insert([
+                    'id_area' => $idArea,
+                    'nomor_lemari' => $nomorBaru,
+                    'nomor_rak' => $pr->nomor_rak,
+                    'kode_barang' => $pr->kode_barang,
+                    'jumlah_di_rak' => $pr->jumlah_di_rak,
+                ]);
+            }
+
+            foreach (DB::table('penempatan_lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->get() as $pl) {
+                DB::table('penempatan_lemari')->insert([
+                    'id_area' => $idArea,
+                    'nomor_lemari' => $nomorBaru,
+                    'kode_barang' => $pl->kode_barang,
+                    'jumlah_di_lemari' => $pl->jumlah_di_lemari,
+                ]);
+            }
+
+            DB::table('penempatan_rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->delete();
+            DB::table('penempatan_lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->delete();
+            DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->delete();
+            DB::table('lemari')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemariLama)->delete();
+        });
+    }
+
+    /**
+     * Memperbarui nomor rak, nama rak, status kapasitas, dan keterangan rak.
+     */
+    public function perbaruiStatusKapasitasRak(
+        string $idArea,
+        string $nomorLemari,
+        string $nomorRakLama,
+        string $statusKapasitas,
+        ?string $keterangan = null,
+        ?string $namaRak = null,
+        ?string $nomorRakBaru = null
+    ): void {
+        $nomorBaru = strtoupper(trim((string) ($nomorRakBaru ?: $nomorRakLama)));
+        $nama = $namaRak !== null && trim($namaRak) !== '' ? trim($namaRak) : null;
+        $ket = $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : null;
+
+        DB::transaction(function () use ($idArea, $nomorLemari, $nomorRakLama, $nomorBaru, $statusKapasitas, $nama, $ket): void {
+            if ($nomorBaru === $nomorRakLama) {
+                DB::table('rak')
+                    ->where('id_area', $idArea)
+                    ->where('nomor_lemari', $nomorLemari)
+                    ->where('nomor_rak', $nomorRakLama)
+                    ->update([
+                        'nama_rak' => $nama,
+                        'status_kapasitas' => $statusKapasitas,
+                        'keterangan' => $ket,
+                    ]);
+
+                return;
+            }
+
+            if (DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomorBaru)->exists()) {
+                throw new \DomainException("Kode Rak {$nomorBaru} sudah digunakan di lemari {$nomorLemari}.");
+            }
+
+            $rakLama = DB::table('rak')
+                ->where('id_area', $idArea)
+                ->where('nomor_lemari', $nomorLemari)
+                ->where('nomor_rak', $nomorRakLama)
+                ->first();
+
+            DB::table('rak')->insert([
+                'id_area' => $idArea,
+                'nomor_lemari' => $nomorLemari,
+                'nomor_rak' => $nomorBaru,
+                'nama_rak' => $nama,
+                'kapasitas' => $rakLama->kapasitas ?? 0,
+                'status_kapasitas' => $statusKapasitas,
+                'keterangan' => $ket,
+            ]);
+
+            foreach (DB::table('penempatan_rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomorRakLama)->get() as $pr) {
+                DB::table('penempatan_rak')->insert([
+                    'id_area' => $idArea,
+                    'nomor_lemari' => $nomorLemari,
+                    'nomor_rak' => $nomorBaru,
+                    'kode_barang' => $pr->kode_barang,
+                    'jumlah_di_rak' => $pr->jumlah_di_rak,
+                ]);
+            }
+
+            DB::table('penempatan_rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomorRakLama)->delete();
+            DB::table('rak')->where('id_area', $idArea)->where('nomor_lemari', $nomorLemari)->where('nomor_rak', $nomorRakLama)->delete();
+        });
+    }
+
     /**
      * Mengambil hierarki lengkap Area -> Lemari -> Rak beserta data penempatan
      * dari tabel penempatan_area, penempatan_lemari, dan penempatan_rak.
@@ -467,19 +724,26 @@ class LayananInventarisPlp
                                 }
 
                                 $totalTerisi = (int) $isiRak->sum('jumlah_di_rak');
-                                $kapasitas = max(0, (int) $rak->kapasitas);
-                                $persenOkupansi = $kapasitas > 0
-                                    ? min(100, (int) round(($totalTerisi / $kapasitas) * 100))
-                                    : 0;
+                                $statusKapasitas = $rak->status_kapasitas ?: ($totalTerisi > 0 ? 'terisi' : 'kosong');
+                                [$labelKapasitas, $chipKapasitas, $persenVisual] = match ($statusKapasitas) {
+                                    'kosong' => ['Kosong', 'ok', 0],
+                                    'hampir_penuh' => ['Hampir Penuh', 'warn', 85],
+                                    'penuh' => ['Penuh', 'bad', 100],
+                                    default => ['Terisi', 'ok', 50],
+                                };
 
                                 return [
                                     'id_area' => $rak->id_area,
                                     'nomor_lemari' => $rak->nomor_lemari,
                                     'nomor_rak' => $rak->nomor_rak,
-                                    'kapasitas' => $kapasitas,
+                                    'nama_rak' => $rak->nama_rak,
+                                    'kapasitas' => max(0, (int) $rak->kapasitas),
                                     'total_terisi' => $totalTerisi,
-                                    'sisa_kapasitas' => max(0, $kapasitas - $totalTerisi),
-                                    'persen_okupansi' => $persenOkupansi,
+                                    'status_kapasitas' => $statusKapasitas,
+                                    'label_kapasitas' => $labelKapasitas,
+                                    'chip_kapasitas' => $chipKapasitas,
+                                    'keterangan' => $rak->keterangan,
+                                    'persen_okupansi' => $persenVisual,
                                     'daftar_barang' => $isiRak->values(),
                                 ];
                             })
@@ -801,9 +1065,8 @@ class LayananInventarisPlp
     private function ambilPetaPengadaanAktifPerBarang(): Collection
     {
         return DB::table('detail_pengajuan_dosen as dpd')
-            ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
-            ->join('pengajuan_plp as pplp', 'pplp.id_pengajuan_plp', '=', 'pd.id_pengajuan_plp')
-            ->whereIn('pplp.status', ['menunggu', 'disetujui', 'dipesan'])
+            ->join('pengajuan_plp as pplp', 'pplp.id_pengajuan_plp', '=', 'dpd.id_pengajuan_plp')
+            ->whereIn('pplp.status', ['menunggu', 'menunggu_kajur', 'disetujui', 'dipesan'])
             ->select([
                 'dpd.kode_barang',
                 'pplp.id_pengajuan_plp',

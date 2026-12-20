@@ -66,21 +66,29 @@ class LayananTinjauPengajuanDosen
         });
     }
 
-    public function tolak(string $idPengajuan, string $nipPlp, string $alasan, ?string $catatan): PengajuanDosen
+    public function terimaSemua(string $nipPlp): int
     {
-        return DB::transaction(function () use ($idPengajuan, $nipPlp, $alasan, $catatan) {
-            $pengajuan = $this->kunciPengajuanMenunggu($idPengajuan);
+        return DB::transaction(function () use ($nipPlp): int {
+            $daftarMenunggu = PengajuanDosen::where('status', 'menunggu')
+                ->lockForUpdate()
+                ->get();
 
-            $pengajuan->update([
-                'nip_plp' => $nipPlp,
-                'status' => 'ditolak',
-                'keputusan' => 'ditolak',
-                'alasan_ditolak' => $alasan,
-                'tanggal_keputusan' => now()->toDateString(),
-                'catatan' => $catatan,
-            ]);
+            if ($daftarMenunggu->isEmpty()) {
+                return 0;
+            }
 
-            return $pengajuan;
+            $tanggal = now()->toDateString();
+
+            PengajuanDosen::whereIn('id_pengajuan_dosen', $daftarMenunggu->pluck('id_pengajuan_dosen'))
+                ->update([
+                    'nip_plp' => $nipPlp,
+                    'status' => 'disetujui',
+                    'keputusan' => 'diterima',
+                    'alasan_ditolak' => null,
+                    'tanggal_keputusan' => $tanggal,
+                ]);
+
+            return $daftarMenunggu->count();
         });
     }
 

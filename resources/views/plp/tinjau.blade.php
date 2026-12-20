@@ -1,6 +1,14 @@
 @extends('layouts.app')
 
 @section('header_cta')
+    @if ($statistik['menunggu'] > 0)
+        <form method="post" action="{{ route('plp.tinjau.terima_semua') }}" style="margin:0"
+              onsubmit="return confirm('Konfirmasi semua ({{ $statistik['menunggu'] }}) pengajuan dosen yang menunggu?');">
+            @csrf
+            <input type="hidden" name="status" value="{{ $status }}">
+            <button type="submit" class="btn head-cta">Konfirmasi Semua ({{ $statistik['menunggu'] }})</button>
+        </form>
+    @endif
     <a href="{{ route('plp.pengajuan') }}" class="btn sec head-cta">Pengajuan Pengadaan</a>
 @endsection
 
@@ -104,13 +112,13 @@
                                         <strong>{{ $barang->nama }}</strong><br>
                                         <small class="muted">{{ $barang->kode_barang }} &middot; {{ $barang->ukuran }}</small>
                                     </td>
-                                    <td>{{ $barang->pivot->jumlah_diminta }} {{ $barang->satuan }}</td>
+                                    <td>{{ $barang->pivot->jumlah_diminta }} {{ $barang->satuanPakai() }}</td>
                                     <td>
                                         <span style="color: {{ $barang->isLowStock() ? 'var(--bad)' : 'inherit' }}">
                                             {{ $barang->stok }}
                                         </span> {{ $barang->satuan }}
                                     </td>
-                                    <td>{{ $barang->minimum }}</td>
+                                    <td>{{ $barang->minimum }} {{ $barang->satuan }}</td>
                                     @if ($p->status === 'menunggu')
                                         <td>
                                             <input type="number" min="0" style="width:96px"
@@ -130,24 +138,12 @@
                                    style="width:100%">
                         </div>
                         <div style="margin-top:10px">
-                            <button type="submit" class="btn">Terima</button>
+                            <button type="submit" class="btn">Konfirmasi</button>
                         </div>
                     @endif
                 </form>
 
-                @if ($p->status === 'menunggu')
-                    <form method="post" action="{{ route('plp.tinjau.tolak', $p->id_pengajuan_dosen) }}" style="margin-top:10px">
-                        @csrf
-                        <input type="hidden" name="status" value="{{ $status }}">
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                            <input type="text" name="alasan_ditolak" placeholder="Alasan penolakan (wajib)"
-                                   minlength="5" maxlength="1000" style="flex:1;min-width:220px" required>
-                            <input type="text" name="catatan" placeholder="Catatan (opsional)" maxlength="1000"
-                                   style="flex:1;min-width:180px">
-                            <button type="submit" class="btn sec">Tolak</button>
-                        </div>
-                    </form>
-                @else
+                @if ($p->status !== 'menunggu')
                     <div style="margin-top:10px">
                         <small class="muted">
                             Diputuskan {{ $p->tanggal_keputusan }} oleh PLP {{ $p->nip_plp }}.

@@ -213,7 +213,10 @@
                                 <strong>{{ $barang['nama'] }}</strong><br>
                                 <small class="muted">{{ $barang['ukuran'] }}</small>
                                 @if ($barang['spesifikasi'])
-                                    <br><small class="muted">{{ $barang['spesifikasi'] }}</small>
+                                    <details style="margin-top:4px">
+                                        <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Lihat detail</summary>
+                                        <small class="muted">{{ $barang['spesifikasi'] }}</small>
+                                    </details>
                                 @endif
                             </td>
                             <td>

@@ -5,13 +5,46 @@
     <a href="{{ route('plp.pembelian') }}" class="btn sec head-cta">Pembelian</a>
 @endsection
 
+@push('styles')
+<style>
+    .tabel-opname th {
+        white-space: nowrap;
+    }
+    .tabel-opname td {
+        vertical-align: top;
+    }
+    .tabel-opname .col-id {
+        white-space: nowrap;
+        min-width: 135px;
+    }
+    .tabel-opname .col-bahan {
+        min-width: 220px;
+    }
+    .tabel-opname .col-angka {
+        white-space: nowrap;
+        text-align: center;
+    }
+    .tabel-opname .rumus-opname {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: var(--theme-soft);
+        color: var(--theme);
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+</style>
+@endpush
+
 @section('content')
     <p class="sum">
         Periksa ulang hasil kerja teknisi. Verifikasi opname menyesuaikan stok ke stok fisik, sedangkan konfirmasi
         pemasukan dan pengeluaran hanya menandai data sudah dicek (stok sudah berubah saat teknisi mencatat).
     </p>
 
-    <div class="cards">
+    <div class="cards cards-3">
         <div>
             <span>Opname Menunggu</span>
             <strong style="color: {{ $statistik['opname'] > 0 ? 'var(--warn)' : 'var(--ok)' }}">{{ $statistik['opname'] }}</strong>
@@ -44,16 +77,19 @@
             <div class="empty">Tidak ada stock opname yang menunggu verifikasi.</div>
         @else
             <div class="tablewrap">
-                <table>
+                <table class="tabel-opname">
                     <thead>
                         <tr>
                             <th>Opname</th>
                             <th>Bahan</th>
-                            <th>Stok Sistem</th>
-                            <th>Stok Fisik</th>
-                            <th>Selisih</th>
-                            <th>Kondisi &amp; Catatan Teknisi</th>
-                            <th>Keputusan PLP</th>
+                            <th style="text-align:center">Stok Awal</th>
+                            <th style="text-align:center">Masuk</th>
+                            <th style="text-align:center">Keluar</th>
+                            <th style="text-align:center">Hitungan</th>
+                            <th style="text-align:center">Stok Sistem</th>
+                            <th style="text-align:center">Stok Fisik</th>
+                            <th style="text-align:center">Selisih</th>
+                            <th>Kondisi &amp; Catatan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -63,51 +99,82 @@
                                 $stokBerubah = (int) $o->stok_sekarang !== (int) $o->stok_sistem;
                             @endphp
                             <tr>
-                                <td>
+                                <td class="col-id">
                                     <strong>{{ $o->id_opname }}</strong><br>
                                     <small class="muted">{{ $o->tanggal_opname }}</small><br>
                                     <small class="muted">{{ $o->nama_teknisi ?? $o->nip_teknisi }}</small>
                                 </td>
-                                <td>
+                                <td class="col-bahan">
                                     <strong>{{ $o->nama_barang }}</strong><br>
                                     <small class="muted">{{ $o->kode_barang }} &middot; {{ $o->ukuran }}</small>
                                 </td>
-                                <td>{{ $o->stok_sistem }} {{ $o->satuan }}</td>
-                                <td>{{ $o->stok_fisik }} {{ $o->satuan }}</td>
-                                <td>
+                                <td class="col-angka">
+                                    {{ $o->stok_awal }} {{ $o->satuan }}
+                                    @if ($o->stok_awal_perkiraan)
+                                        <br><small class="muted">(perkiraan)</small>
+                                    @endif
+                                </td>
+                                <td class="col-angka">+{{ $o->jumlah_masuk }}</td>
+                                <td class="col-angka">
+                                    -{{ $o->jumlah_keluar }}
+                                    @if ($o->gagal_potong > 0)
+                                        <br><small class="muted">gagal potong: {{ $o->gagal_potong }}</small>
+                                    @endif
+                                </td>
+                                <td class="col-angka">
+                                    <strong>{{ $o->hitungan }}</strong> {{ $o->satuan }}
+                                    @if ($o->hitungan_berbeda)
+                                        <br><span class="chip warn">Beda dari sistem</span>
+                                    @endif
+                                </td>
+                                <td class="col-angka">{{ $o->stok_sistem }} {{ $o->satuan }}</td>
+                                <td class="col-angka">{{ $o->stok_fisik }} {{ $o->satuan }}</td>
+                                <td class="col-angka">
                                     <strong style="color: {{ $warnaSelisih }}">{{ $o->selisih > 0 ? '+' : '' }}{{ $o->selisih }}</strong>
                                 </td>
                                 <td>
                                     {{ $o->kondisi ?? '-' }}
                                     @if ($o->catatan)
-                                        <br><small class="muted">{{ $o->catatan }}</small>
+                                        <details style="margin-top:4px">
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Lihat detail</summary>
+                                            <small class="muted">{{ $o->catatan }}</small>
+                                        </details>
                                     @endif
                                 </td>
-                                <td style="min-width:260px">
-                                    @if ($stokBerubah)
-                                        <span class="chip warn">Stok sekarang {{ $o->stok_sekarang }}</span>
-                                        <small class="muted">berbeda dari stok sistem saat opname</small>
-                                    @endif
-
-                                    <form method="post" action="{{ route('plp.cek_barang.opname.verifikasi', $o->id_opname) }}"
-                                          style="margin-top:6px"
-                                          onsubmit="return confirm('Verifikasi {{ $o->id_opname }} dan ubah stok {{ $o->nama_barang }} menjadi {{ $o->stok_fisik }}?')">
-                                        @csrf
-                                        <input type="text" name="catatan_plp" maxlength="1000" placeholder="Catatan PLP (opsional)" style="width:100%">
+                            </tr>
+                            <tr style="background:#F9FBFA">
+                                <td colspan="10" style="padding:12px 14px">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                                        <span class="rumus-opname" style="margin-top:0">Ringkasan: {{ $o->ringkasan_hitungan }}</span>
                                         @if ($stokBerubah)
-                                            <label style="display:block;margin-top:4px;font-size:12.5px">
-                                                <input type="checkbox" name="timpa_stok" value="1"> Tetap sesuaikan ke stok fisik
-                                            </label>
+                                            <div>
+                                                <span class="chip warn">Stok sekarang {{ $o->stok_sekarang }}</span>
+                                                <small class="muted">berbeda dari stok sistem saat opname</small>
+                                            </div>
                                         @endif
-                                        <button type="submit" class="btn" style="margin-top:6px;padding:7px 12px;font-size:12.5px">Verifikasi</button>
-                                    </form>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;align-items:start">
+                                        <form method="post" action="{{ route('plp.cek_barang.opname.verifikasi', $o->id_opname) }}"
+                                              style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center"
+                                              onsubmit="return confirm('Verifikasi {{ $o->id_opname }} dan ubah stok {{ $o->nama_barang }} menjadi {{ $o->stok_fisik }}?')">
+                                            @csrf
+                                            <input type="text" name="catatan_plp" maxlength="1000" placeholder="Catatan PLP (opsional)" style="flex:1;min-width:160px;padding:7px 10px">
+                                            @if ($stokBerubah)
+                                                <label style="margin:0;font-size:12px;display:inline-flex;align-items:center;gap:4px">
+                                                    <input type="checkbox" name="timpa_stok" value="1"> Tetap sesuaikan ke stok fisik
+                                                </label>
+                                            @endif
+                                            <button type="submit" class="btn" style="padding:7px 14px;font-size:12.5px">Verifikasi</button>
+                                        </form>
 
-                                    <form method="post" action="{{ route('plp.cek_barang.opname.tolak', $o->id_opname) }}" style="margin-top:8px">
-                                        @csrf
-                                        <input type="text" name="catatan_plp" minlength="5" maxlength="1000"
-                                               placeholder="Alasan penolakan (wajib)" style="width:100%" required>
-                                        <button type="submit" class="btn sec" style="margin-top:6px;padding:7px 12px;font-size:12.5px">Tolak</button>
-                                    </form>
+                                        <form method="post" action="{{ route('plp.cek_barang.opname.tolak', $o->id_opname) }}"
+                                              style="margin:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                                            @csrf
+                                            <input type="text" name="catatan_plp" minlength="5" maxlength="1000"
+                                                   placeholder="Alasan penolakan (wajib)" style="flex:1;min-width:160px;padding:7px 10px" required>
+                                            <button type="submit" class="btn sec" style="padding:7px 14px;font-size:12.5px">Tolak</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -121,12 +188,18 @@
             <div class="empty">Belum ada opname yang diverifikasi atau ditolak.</div>
         @else
             <div class="tablewrap">
-                <table>
+                <table class="tabel-opname">
                     <thead>
                         <tr>
                             <th>Opname</th>
                             <th>Bahan</th>
-                            <th>Sistem &rarr; Fisik</th>
+                            <th style="text-align:center">Stok Awal</th>
+                            <th style="text-align:center">Masuk</th>
+                            <th style="text-align:center">Keluar</th>
+                            <th style="text-align:center">Hitungan</th>
+                            <th style="text-align:center">Stok Sistem</th>
+                            <th style="text-align:center">Stok Fisik</th>
+                            <th style="text-align:center">Selisih</th>
                             <th>Status</th>
                             <th>Catatan PLP</th>
                         </tr>
@@ -134,9 +207,32 @@
                     <tbody>
                         @foreach ($riwayatOpname as $o)
                             <tr>
-                                <td><strong>{{ $o->id_opname }}</strong><br><small class="muted">{{ $o->tanggal_opname }}</small></td>
-                                <td>{{ $o->nama_barang }}</td>
-                                <td>{{ $o->stok_sistem }} &rarr; {{ $o->stok_fisik }} {{ $o->satuan }}</td>
+                                <td class="col-id"><strong>{{ $o->id_opname }}</strong><br><small class="muted">{{ $o->tanggal_opname }}</small></td>
+                                <td class="col-bahan">
+                                    <strong>{{ $o->nama_barang }}</strong>
+                                </td>
+                                <td class="col-angka">
+                                    {{ $o->stok_awal }}
+                                    @if ($o->stok_awal_perkiraan)
+                                        <br><small class="muted">(perkiraan)</small>
+                                    @endif
+                                </td>
+                                <td class="col-angka">+{{ $o->jumlah_masuk }}</td>
+                                <td class="col-angka">
+                                    -{{ $o->jumlah_keluar }}
+                                    @if ($o->gagal_potong > 0)
+                                        <br><small class="muted">gagal potong: {{ $o->gagal_potong }}</small>
+                                    @endif
+                                </td>
+                                <td class="col-angka">
+                                    <strong>{{ $o->hitungan }}</strong>
+                                    @if ($o->hitungan_berbeda)
+                                        <br><span class="chip warn">Beda</span>
+                                    @endif
+                                </td>
+                                <td class="col-angka">{{ $o->stok_sistem }} {{ $o->satuan }}</td>
+                                <td class="col-angka">{{ $o->stok_fisik }} {{ $o->satuan }}</td>
+                                <td class="col-angka">{{ $o->selisih > 0 ? '+' : '' }}{{ $o->selisih }}</td>
                                 <td>
                                     <span class="chip {{ $o->status === 'terverifikasi' ? 'ok' : 'bad' }}">
                                         {{ $o->status === 'terverifikasi' ? 'TERVERIFIKASI' : 'DITOLAK' }}

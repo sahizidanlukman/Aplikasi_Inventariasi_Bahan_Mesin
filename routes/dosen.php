@@ -22,6 +22,8 @@ Route::prefix('kalab')->name('kalab.')->middleware(['auth', 'role:kalab'])->grou
 // Menu Tambahan Jabatan Ketua Jurusan (JAB-03)
 Route::prefix('kajur')->name('kajur.')->middleware(['auth', 'role:kajur'])->group(function () {
     Route::get('/dashboard', [KajurController::class, 'dashboard'])->name('dashboard');
+    Route::get('/approval', [KajurController::class, 'approval'])->name('approval');
+    Route::post('/approval/{id}', [KajurController::class, 'decide'])->name('approval.decide');
     Route::get('/stok', [KajurController::class, 'stok'])->name('stok');
     Route::get('/stok/export', [KajurController::class, 'exportStok'])->name('stok.export');
     Route::get('/rekap', [KajurController::class, 'rekap'])->name('rekap');

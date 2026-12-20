@@ -57,8 +57,8 @@
                         <option value="{{ $st }}" @selected($status === $st)>{{ ucfirst($st) }}</option>
                     @endforeach
                 @elseif($tab === 'plp')
-                    @foreach(['menunggu', 'disetujui', 'ditolak', 'dipesan', 'selesai'] as $st)
-                        <option value="{{ $st }}" @selected($status === $st)>{{ ucfirst($st) }}</option>
+                    @foreach(['menunggu', 'menunggu_kajur', 'disetujui', 'ditolak', 'dipesan', 'selesai'] as $st)
+                        <option value="{{ $st }}" @selected($status === $st)>{{ ucwords(str_replace('_', ' ', $st)) }}</option>
                     @endforeach
                 @elseif($tab === 'pembelian')
                     <option value="proses" @selected($status === 'proses')>Dalam Proses (Belum Diterima)</option>
@@ -155,8 +155,8 @@
     {{-- TAB 2: REKAP PENGAJUAN PENGADAAN PLP --}}
     @elseif($tab === 'plp')
         <div class="box">
-            <h3>Rekap Pengajuan Pengadaan 2 Semester (PLP &rarr; Kalab)</h3>
-            <p class="sum">Memantau usulan pengadaan dari PLP, keputusan approval Kepala Lab, hingga realisasi pembelian.</p>
+            <h3>Rekap Pengajuan Pengadaan 2 Semester (PLP &rarr; Kalab &rarr; Kajur)</h3>
+            <p class="sum">Memantau usulan pengadaan dari PLP, verifikasi Kepala Lab, keputusan akhir Ketua Jurusan, hingga realisasi pembelian.</p>
 
             @if($pengajuanPlps->isEmpty())
                 <div class="empty">Tidak ada data pengajuan PLP yang sesuai filter.</div>
@@ -167,7 +167,7 @@
                             <th>ID &amp; Tanggal</th>
                             <th>PLP Pengaju</th>
                             <th>Rincian Jumlah</th>
-                            <th>Status &amp; Approval Kalab</th>
+                            <th>Status &amp; Approval Kalab / Kajur</th>
                             <th>Catatan</th>
                         </tr>
                         @foreach($pengajuanPlps as $pp)
@@ -193,13 +193,20 @@
                                     Usulan pesan: <strong>{{ $pp->pesan ?? 0 }}</strong>
                                 </td>
                                 <td>
-                                    <span class="chip {{ $chip }}">{{ strtoupper($pp->status) }}</span>
+                                    <span class="chip {{ $chip }}">{{ strtoupper(str_replace('_', ' ', $pp->status)) }}</span>
                                     @if($pp->status_persetujuan)
                                         <div style="font-size:12px;margin-top:4px">
-                                            Kalab: <strong>{{ ucfirst($pp->status_persetujuan) }}</strong> ({{ $pp->tanggal_persetujuan ?? '-' }})
+                                            Tahap: <strong>{{ ucwords(str_replace('_', ' ', (string) $pp->status_persetujuan)) }}</strong> ({{ $pp->tanggal_persetujuan ?? '-' }})
                                             @if($pp->kalab?->dosen?->user)
-                                                <br><span class="muted">{{ $pp->kalab->dosen->user->nama }}</span>
+                                                <br><span class="muted">Kalab: {{ $pp->kalab->dosen->user->nama }}</span>
                                             @endif
+                                        </div>
+                                    @endif
+                                    @if($pp->status === 'menunggu_kajur')
+                                        <div style="margin-top:6px">
+                                            <a class="btn" style="padding:4px 10px;font-size:12px" href="{{ route('kajur.approval', ['status' => 'menunggu_kajur']) }}">
+                                                Putuskan Sekarang
+                                            </a>
                                         </div>
                                     @endif
                                     <div class="muted" style="font-size:12px;margin-top:4px">

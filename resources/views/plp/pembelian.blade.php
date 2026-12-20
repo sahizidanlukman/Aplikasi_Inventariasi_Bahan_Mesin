@@ -7,11 +7,11 @@
 
 @section('content')
     <p class="sum">
-        Catat pembelian dari pengajuan yang sudah disetujui Kalab, lalu tandai saat barang diterima.
+        Catat pembelian dari pengajuan yang sudah disetujui final oleh Ketua Jurusan (Kajur), lalu tandai saat barang diterima.
         Penambahan stok dicatat teknisi lewat pemasukan, bukan di halaman ini.
     </p>
 
-    <div class="cards">
+    <div class="cards cards-3">
         <div>
             <span>Siap Dibeli</span>
             <strong style="color: var(--warn)">{{ $statistik['siap_dibeli'] }}</strong>
@@ -26,17 +26,25 @@
         </div>
     </div>
 
-    <h2 style="margin:18px 0 8px;font-size:16px">Siap Dibeli (Disetujui Kalab)</h2>
+    <h2 style="margin:18px 0 8px;font-size:16px">Siap Dibeli (Disetujui Final Kajur)</h2>
 
     @if ($siapDibeli->isEmpty())
-        <div class="empty">Tidak ada pengajuan yang disetujui Kalab dan menunggu pembelian.</div>
+        <div class="empty">Tidak ada pengajuan yang sudah disetujui final oleh Kajur dan menunggu pembelian.</div>
     @else
         @foreach ($siapDibeli as $p)
             <div class="tablewrap" style="margin-bottom:16px;padding:14px">
                 <strong>{{ $p['id_pengajuan_plp'] }}</strong>
                 <span class="chip ok">DISETUJUI</span><br>
                 <small class="muted">
-                    Disetujui {{ $p['tanggal_persetujuan'] ?? '-' }} &middot; jumlah pesan {{ $p['pesan'] }}
+                    Disetujui {{ $p['tanggal_persetujuan'] ?? '-' }}
+                    &middot; pesan {{ $p['pesan'] }}
+                    @if ($p['pesan_tambahan'] > 0)
+                        + {{ $p['pesan_tambahan'] }} tambahan Kalab = <strong>{{ $p['jumlah_total'] }}</strong>
+                    @endif
+                    @if ($p['harga_satuan'] !== null)
+                        &middot; Harga: Rp {{ number_format($p['harga_satuan'], 0, ',', '.') }}
+                        &middot; Total: <strong>Rp {{ number_format($p['total_harga'], 0, ',', '.') }}</strong>
+                    @endif
                 </small>
                 @if ($p['catatan'])
                     <br><small class="muted">{{ $p['catatan'] }}</small>
@@ -101,6 +109,7 @@
                         <th>Pengajuan</th>
                         <th>Tanggal Pembelian</th>
                         <th>Bahan Dibeli</th>
+                        <th>Harga &amp; Total</th>
                         <th>Barang Diterima</th>
                     </tr>
                 </thead>
@@ -114,6 +123,14 @@
                                 @foreach ($pm['detail'] as $d)
                                     <div>{{ $d->nama }}: <strong>{{ $d->jumlah_dibeli }}</strong> {{ $d->satuan }}</div>
                                 @endforeach
+                            </td>
+                            <td>
+                                @if ($pm['harga_satuan'] !== null)
+                                    Rp {{ number_format($pm['harga_satuan'], 0, ',', '.') }}<br>
+                                    <small class="muted">Total: <strong>Rp {{ number_format($pm['total_harga'], 0, ',', '.') }}</strong></small>
+                                @else
+                                    <span class="muted">-</span>
+                                @endif
                             </td>
                             <td>
                                 <form method="post" action="{{ route('plp.pembelian.terima', $pm['id_pembelian']) }}"
@@ -146,6 +163,7 @@
                         <th>Dibeli</th>
                         <th>Diterima</th>
                         <th>Bahan</th>
+                        <th>Harga &amp; Total</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -159,6 +177,14 @@
                                 @foreach ($pm['detail'] as $d)
                                     <div>{{ $d->nama }}: {{ $d->jumlah_dibeli }} {{ $d->satuan }}</div>
                                 @endforeach
+                            </td>
+                            <td>
+                                @if ($pm['harga_satuan'] !== null)
+                                    Rp {{ number_format($pm['harga_satuan'], 0, ',', '.') }}<br>
+                                    <small class="muted">Total: <strong>Rp {{ number_format($pm['total_harga'], 0, ',', '.') }}</strong></small>
+                                @else
+                                    <span class="muted">-</span>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

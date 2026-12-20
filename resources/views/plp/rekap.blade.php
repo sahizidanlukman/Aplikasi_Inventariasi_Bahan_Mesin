@@ -152,8 +152,10 @@
                             <th>Stok Saat Itu</th>
                             <th>Minimum Baru</th>
                             <th>Jumlah Pesan</th>
-                            <th>Status</th>
-                            <th>Persetujuan Kalab</th>
+                            <th>Tambahan Kalab</th>
+                            <th>Harga &amp; Total</th>
+                            <th>Tahap</th>
+                            <th>Persetujuan Kalab &amp; Kajur</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -173,18 +175,35 @@
                                 <td>{{ $r->stok_saat_itu ?? '-' }}</td>
                                 <td>{{ $r->minimum_baru ?? '-' }}</td>
                                 <td><strong>{{ $r->pesan ?? '-' }}</strong></td>
+                                <td>{{ ($r->pesan_tambahan ?? 0) > 0 ? '+' . $r->pesan_tambahan : '0' }}</td>
+                                <td>
+                                    @if ($r->harga_satuan !== null)
+                                        Rp {{ number_format((float) $r->harga_satuan, 0, ',', '.') }}<br>
+                                        <small class="muted">
+                                            Total: Rp {{ number_format((((int) ($r->pesan ?? 0)) + ((int) ($r->pesan_tambahan ?? 0))) * (float) $r->harga_satuan, 0, ',', '.') }}
+                                        </small>
+                                    @else
+                                        <span class="muted">-</span>
+                                    @endif
+                                </td>
                                 <td><span class="chip {{ $kelasChip($r->status) }}">{{ strtoupper($r->status) }}</span></td>
                                 <td>
                                     @if ($r->tanggal_persetujuan)
-                                        {{ $r->tanggal_persetujuan }}
+                                        Kalab: {{ $r->tanggal_persetujuan }}
                                         @if ($r->status_persetujuan)
                                             <small class="muted">({{ $r->status_persetujuan }})</small>
                                         @endif
                                     @else
-                                        <span class="muted">Belum diputuskan</span>
+                                        <span class="muted">Belum diputuskan Kalab</span>
+                                    @endif
+                                    @if ($r->keputusan_kajur)
+                                        <br>Kajur: <strong>{{ strtoupper($r->keputusan_kajur) }}</strong>
                                     @endif
                                     @if ($r->catatan)
-                                        <br><small class="muted">{{ $r->catatan }}</small>
+                                        <details style="margin-top:4px">
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Lihat detail</summary>
+                                            <small class="muted">{{ $r->catatan }}</small>
+                                        </details>
                                     @endif
                                 </td>
                             </tr>

@@ -73,7 +73,7 @@
         <div class="sb-footer">
             <form action="{{ UiHelper::routeUrl('logout') }}" method="post" class="sb-logout-form">
                 @csrf
-                <button type="submit" class="sb-logout-btn">&#8594; Keluar</button>
+                <button type="submit" class="sb-logout-btn">Keluar</button>
             </form>
         </div>
     </aside>

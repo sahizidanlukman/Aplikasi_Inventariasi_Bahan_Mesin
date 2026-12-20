@@ -21,11 +21,15 @@ class Barang extends Model
         'ukuran',
         'spesifikasi',
         'satuan',
+        'satuan_pakai',
         'ukuran_pcs',
         'minimum',
         'stok',
         'lab',
         'foto',
+        'harga_satuan',
+        'harga_diperbarui',
+        'catatan_harga',
     ];
 
     public function kategori(): BelongsTo
@@ -41,5 +45,10 @@ class Barang extends Model
     public function isLowStock(): bool
     {
         return (int) $this->stok < (int) $this->minimum;
+    }
+
+    public function satuanPakai(): string
+    {
+        return $this->satuan_pakai ?: $this->satuan;
     }
 }
