@@ -385,21 +385,38 @@ class LayananInventarisPlp
         ]);
     }
 
+    public function perbaruiNamaArea(string $idArea, string $namaArea): void
+    {
+        DB::table('area')
+            ->where('id_area', $idArea)
+            ->update(['nama_area' => trim($namaArea)]);
+    }
+
+    public function perbaruiNamaLemari(string $idArea, string $nomorLemari, string $namaLemari): void
+    {
+        DB::table('lemari')
+            ->where('id_area', $idArea)
+            ->where('nomor_lemari', $nomorLemari)
+            ->update(['nama_lemari' => trim($namaLemari)]);
+    }
+
     /**
-     * Memperbarui status kapasitas dan keterangan rak.
+     * Memperbarui nama rak, status kapasitas, dan keterangan rak.
      */
     public function perbaruiStatusKapasitasRak(
         string $idArea,
         string $nomorLemari,
         string $nomorRak,
         string $statusKapasitas,
-        ?string $keterangan = null
+        ?string $keterangan = null,
+        ?string $namaRak = null
     ): void {
         DB::table('rak')
             ->where('id_area', $idArea)
             ->where('nomor_lemari', $nomorLemari)
             ->where('nomor_rak', $nomorRak)
             ->update([
+                'nama_rak' => $namaRak !== null && trim($namaRak) !== '' ? trim($namaRak) : null,
                 'status_kapasitas' => $statusKapasitas,
                 'keterangan' => $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : null,
             ]);
@@ -499,6 +516,7 @@ class LayananInventarisPlp
                                     'id_area' => $rak->id_area,
                                     'nomor_lemari' => $rak->nomor_lemari,
                                     'nomor_rak' => $rak->nomor_rak,
+                                    'nama_rak' => $rak->nama_rak,
                                     'kapasitas' => max(0, (int) $rak->kapasitas),
                                     'total_terisi' => $totalTerisi,
                                     'status_kapasitas' => $statusKapasitas,

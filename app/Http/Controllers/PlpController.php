@@ -171,12 +171,42 @@ class PlpController extends Controller
     /**
      * Memperbarui status kapasitas rak (kosong, terisi, hampir_penuh, penuh).
      */
+    public function perbaruiArea(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nama_area' => ['required', 'string', 'max:150'],
+        ]);
+
+        $this->layananInventaris->perbaruiNamaArea($data['id_area'], $data['nama_area']);
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', "Nama Area {$data['id_area']} berhasil diperbarui.");
+    }
+
+    public function perbaruiLemari(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nama_lemari' => ['required', 'string', 'max:100'],
+        ]);
+
+        $this->layananInventaris->perbaruiNamaLemari($data['id_area'], $data['nomor_lemari'], $data['nama_lemari']);
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', "Nama Lemari {$data['nomor_lemari']} berhasil diperbarui.");
+    }
+
     public function perbaruiStatusRak(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'id_area' => ['required', 'string', 'max:20'],
             'nomor_lemari' => ['required', 'string', 'max:20'],
             'nomor_rak' => ['required', 'string', 'max:20'],
+            'nama_rak' => ['nullable', 'string', 'max:100'],
             'status_kapasitas' => ['required', 'in:kosong,terisi,hampir_penuh,penuh'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ]);
@@ -187,6 +217,7 @@ class PlpController extends Controller
             $data['nomor_rak'],
             $data['status_kapasitas'],
             $data['keterangan'] ?? null,
+            $data['nama_rak'] ?? null,
         );
 
         return redirect()

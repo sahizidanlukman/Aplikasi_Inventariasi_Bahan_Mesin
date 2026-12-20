@@ -136,6 +136,19 @@
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                             <span class="chip ok">{{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak</span>
+                            <details>
+                                <summary style="cursor:pointer;font-size:12.5px;color:var(--theme);font-weight:600">Ubah Area</summary>
+                                <form method="post" action="{{ route('plp.rak.perbarui_area') }}" class="inline" style="margin-top:6px">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="id_area" value="{{ $area['id_area'] }}">
+                                    <input type="hidden" name="area" value="{{ $filter['area'] }}">
+                                    <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
+                                    <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
+                                    <input type="text" name="nama_area" value="{{ $area['nama_area'] }}" maxlength="150" required style="width:220px;padding:5px 8px;font-size:12.5px">
+                                    <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                </form>
+                            </details>
                         </div>
                     </div>
 
@@ -151,6 +164,20 @@
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                                         <span class="chip ok">{{ $lemari['jumlah_rak'] }} rak</span>
+                                        <details>
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Ubah Lemari</summary>
+                                            <form method="post" action="{{ route('plp.rak.perbarui_lemari') }}" class="inline" style="margin-top:6px">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="id_area" value="{{ $lemari['id_area'] }}">
+                                                <input type="hidden" name="nomor_lemari" value="{{ $lemari['nomor_lemari'] }}">
+                                                <input type="hidden" name="area" value="{{ $filter['area'] }}">
+                                                <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
+                                                <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
+                                                <input type="text" name="nama_lemari" value="{{ $lemari['nama_lemari'] }}" maxlength="100" required style="width:200px;padding:5px 8px;font-size:12.5px">
+                                                <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                            </form>
+                                        </details>
                                     </div>
                                 </div>
 
@@ -172,36 +199,45 @@
                                         <div class="rak">
                                             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
                                                 <h2 style="margin:0">
-                                                    Rak {{ $rak['nomor_rak'] }}
+                                                    Rak {{ $rak['nomor_rak'] }}@if ($rak['nama_rak']) &mdash; {{ $rak['nama_rak'] }}@endif
                                                     <small>{{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}</small>
                                                 </h2>
                                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                                     <span class="chip {{ $rak['chip_kapasitas'] }}">
                                                         {{ $rak['label_kapasitas'] }}
                                                     </span>
-                                                    <form method="post" action="{{ route('plp.rak.perbarui_status') }}" class="inline" style="margin:0">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="id_area" value="{{ $rak['id_area'] }}">
-                                                        <input type="hidden" name="nomor_lemari" value="{{ $rak['nomor_lemari'] }}">
-                                                        <input type="hidden" name="nomor_rak" value="{{ $rak['nomor_rak'] }}">
-                                                        <input type="hidden" name="area" value="{{ $filter['area'] }}">
-                                                        <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
-                                                        <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
-                                                        <select name="status_kapasitas" aria-label="Status kapasitas Rak {{ $rak['nomor_rak'] }}" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
-                                                            <option value="kosong" @selected($rak['status_kapasitas'] === 'kosong')>Kosong</option>
-                                                            <option value="terisi" @selected($rak['status_kapasitas'] === 'terisi')>Terisi</option>
-                                                            <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
-                                                            <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
-                                                        </select>
-                                                        <input type="text"
-                                                               name="keterangan"
-                                                               value="{{ $rak['keterangan'] ?? '' }}"
-                                                               maxlength="255"
-                                                               placeholder="Keterangan rak (opsional)"
-                                                               style="width:200px;padding:5px 8px;font-size:12.5px">
-                                                        <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
-                                                    </form>
+                                                    <details>
+                                                        <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Ubah Rak</summary>
+                                                        <form method="post" action="{{ route('plp.rak.perbarui_status') }}" class="inline" style="margin-top:6px">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="id_area" value="{{ $rak['id_area'] }}">
+                                                            <input type="hidden" name="nomor_lemari" value="{{ $rak['nomor_lemari'] }}">
+                                                            <input type="hidden" name="nomor_rak" value="{{ $rak['nomor_rak'] }}">
+                                                            <input type="hidden" name="area" value="{{ $filter['area'] }}">
+                                                            <input type="hidden" name="lemari" value="{{ $filter['lemari'] }}">
+                                                            <input type="hidden" name="cari" value="{{ $filter['cari'] }}">
+                                                            <input type="text"
+                                                                   name="nama_rak"
+                                                                   value="{{ $rak['nama_rak'] ?? '' }}"
+                                                                   maxlength="100"
+                                                                   placeholder="Nama rak (opsional)"
+                                                                   style="width:160px;padding:5px 8px;font-size:12.5px">
+                                                            <select name="status_kapasitas" aria-label="Status kapasitas Rak {{ $rak['nomor_rak'] }}" style="padding:5px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:12.5px">
+                                                                <option value="kosong" @selected($rak['status_kapasitas'] === 'kosong')>Kosong</option>
+                                                                <option value="terisi" @selected($rak['status_kapasitas'] === 'terisi')>Terisi</option>
+                                                                <option value="hampir_penuh" @selected($rak['status_kapasitas'] === 'hampir_penuh')>Hampir Penuh</option>
+                                                                <option value="penuh" @selected($rak['status_kapasitas'] === 'penuh')>Penuh</option>
+                                                            </select>
+                                                            <input type="text"
+                                                                   name="keterangan"
+                                                                   value="{{ $rak['keterangan'] ?? '' }}"
+                                                                   maxlength="255"
+                                                                   placeholder="Keterangan rak (opsional)"
+                                                                   style="width:180px;padding:5px 8px;font-size:12.5px">
+                                                            <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px">Simpan</button>
+                                                        </form>
+                                                    </details>
                                                 </div>
                                             </div>
 
