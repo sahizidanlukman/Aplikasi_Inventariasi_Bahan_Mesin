@@ -57,14 +57,34 @@
                     'ditolak' => 'bad',
                     default => 'warn',
                 };
+                $barangsTerkait = $item->getAttribute('barangs_terkait') ?? collect();
+                $satuanUtama = $barangsTerkait->count() === 1 ? $barangsTerkait->first()->satuan : '';
             @endphp
             <div class="box">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px">
                     <div>
-                        <h3 style="margin:0 0 4px">
-                            {{ $item->id_pengajuan_plp }}
-                            <span class="chip {{ $chipClass }}" style="margin-left:6px">{{ strtoupper($item->status) }}</span>
-                        </h3>
+                        @if($barangsTerkait->isNotEmpty())
+                            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                                <span style="font-size:22px;font-weight:800;color:var(--theme);line-height:1.2;letter-spacing:-0.01em">
+                                    {{ $barangsTerkait->pluck('nama')->implode(', ') }}
+                                </span>
+                                @foreach($barangsTerkait as $bt)
+                                    <span class="chip ok" style="font-size:12px">{{ $bt->kode_barang }}</span>
+                                @endforeach
+                            </div>
+                            @if($barangsTerkait->count() === 1 && $barangsTerkait->first()->ukuran)
+                                <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px">
+                                    Ukuran / Spesifikasi: {{ $barangsTerkait->first()->ukuran }}
+                                    @if($barangsTerkait->first()->spesifikasi)
+                                        &middot; <span class="muted" style="font-weight:400">{{ $barangsTerkait->first()->spesifikasi }}</span>
+                                    @endif
+                                </div>
+                            @endif
+                        @endif
+                        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+                            <strong style="font-size:15px">{{ $item->id_pengajuan_plp }}</strong>
+                            <span class="chip {{ $chipClass }}">{{ strtoupper($item->status) }}</span>
+                        </div>
                         <div class="muted" style="font-size:13px">
                             Diajukan oleh <strong>{{ $item->plp?->user?->nama ?? $item->nip_plp }}</strong>
                             &middot; Tanggal: {{ $item->tanggal_pengajuan }}
@@ -89,15 +109,15 @@
                 <div class="cards cards-3" style="margin-bottom:14px">
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Stok Saat Pengajuan</span>
-                        <strong style="font-size:24px">{{ $item->stok_saat_itu ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->stok_saat_itu ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Stok Minimum Baru</span>
-                        <strong style="font-size:24px">{{ $item->minimum_baru ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->minimum_baru ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Jumlah Usulan Pesan</span>
-                        <strong style="font-size:24px">{{ $item->pesan ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->pesan ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                 </div>
 

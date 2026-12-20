@@ -42,7 +42,30 @@ class KalabController extends Controller
             $allQuery->where('status', $statusFilter);
         }
 
-        $pengajuans = $allQuery->get();
+        $allBarangs = Barang::orderByRaw('LENGTH(nama) DESC')->get();
+
+        $pengajuans = $allQuery->get()->map(function (PengajuanPlp $item) use ($allBarangs) {
+            $barangs = $item->pengajuanDosens
+                ->flatMap(fn ($pd) => $pd->barangs)
+                ->unique('kode_barang')
+                ->values();
+
+            // Fallback dari catatan PLP jika belum ada tautan `pengajuan_dosen`
+            if ($barangs->isEmpty() && filled($item->catatan)) {
+                $catatanLower = mb_strtolower($item->catatan);
+                $matched = $allBarangs->first(function (Barang $barang) use ($catatanLower) {
+                    return str_contains($catatanLower, mb_strtolower($barang->nama))
+                        || str_contains($catatanLower, mb_strtolower($barang->kode_barang));
+                });
+                if ($matched) {
+                    $barangs = collect([$matched]);
+                }
+            }
+
+            $item->setAttribute('barangs_terkait', $barangs);
+
+            return $item;
+        });
 
         $counts = [
             'all' => PengajuanPlp::count(),

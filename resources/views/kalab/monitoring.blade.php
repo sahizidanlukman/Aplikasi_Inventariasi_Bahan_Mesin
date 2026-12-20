@@ -106,10 +106,13 @@
                                         {{ $pd->kelas ? 'Kelas ' . $pd->kelas : '-' }}
                                         {{ $pd->sub_praktikum ? ' · ' . $pd->sub_praktikum : '' }}
                                     </small>
+                                    @if($pd->jml_mhs)
+                                        <br><small class="muted">Jumlah mahasiswa: <strong>{{ $pd->jml_mhs }} mhs</strong></small>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="chip {{ $pd->jenis_pengajuan === 'usulan_2smt' ? 'warn' : 'ok' }}">
-                                        {{ $pd->jenis_pengajuan === 'usulan_2smt' ? 'Usulan 2 Smt' : 'Permintaan Pakai' }}
+                                        {{ $pd->jenis_pengajuan === 'usulan_2smt' ? 'Usulan 2 Smt' : 'Permintaan Praktikum' }}
                                     </span>
                                     @if($pd->id_pengajuan_plp)
                                         <br><small class="muted">PLP: {{ $pd->id_pengajuan_plp }}</small>
@@ -118,7 +121,17 @@
                                 <td>
                                     <ul style="margin:0;padding-left:18px;font-size:12.5px">
                                         @foreach($pd->barangs as $brg)
-                                            <li>{{ $brg->nama }} &mdash; <strong>{{ $brg->pivot->jumlah_diminta }} {{ $brg->satuan }}</strong></li>
+                                            @php
+                                                $perMhsItem = ($pd->jml_mhs && $pd->jml_mhs > 0)
+                                                    ? round($brg->pivot->jumlah_diminta / $pd->jml_mhs, 2)
+                                                    : null;
+                                            @endphp
+                                            <li>
+                                                {{ $brg->nama }} &mdash; <strong>{{ $brg->pivot->jumlah_diminta }} {{ $brg->satuan }}</strong>
+                                                @if($perMhsItem !== null)
+                                                    <br><small class="muted">({{ rtrim(rtrim(number_format($perMhsItem, 2, '.', ''), '0'), '.') }} {{ $brg->satuan }}/mhs &times; {{ $pd->jml_mhs }} mhs)</small>
+                                                @endif
+                                            </li>
                                         @endforeach
                                     </ul>
                                 </td>
