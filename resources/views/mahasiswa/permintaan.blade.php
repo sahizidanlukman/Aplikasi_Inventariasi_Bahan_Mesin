@@ -136,7 +136,7 @@
     var jumlah = document.getElementById('inputJumlah');
     var sub = document.getElementById('inputSub');
 
-    function perbarui() {
+    function perbarui(dariPerubahan) {
         var opt = pilih.options[pilih.selectedIndex];
         if (!opt || !opt.value) {
             info.style.display = 'none';
@@ -147,8 +147,12 @@
         var teks = [];
         if (opt.dataset.bahan) teks.push('Bahan: ' + opt.dataset.bahan + '.');
         if (opt.dataset.sisa !== '') {
-            teks.push('Sisa jatah Anda: ' + parseFloat(opt.dataset.sisa) + ' dari ' + parseFloat(opt.dataset.jatah) + '.');
+            var sisaAngka = parseFloat(opt.dataset.sisa);
+            teks.push('Sisa jatah Anda: ' + sisaAngka + ' dari ' + parseFloat(opt.dataset.jatah) + '.');
             jumlah.max = opt.dataset.sisa;
+            if (dariPerubahan || jumlah.value === '') {
+                jumlah.value = sisaAngka > 0 ? sisaAngka : '';
+            }
         } else {
             teks.push('Tidak ada batas jatah per mahasiswa.');
             jumlah.removeAttribute('max');
@@ -183,8 +187,8 @@
         }
     }
 
-    pilih.addEventListener('change', perbarui);
-    perbarui();
+    pilih.addEventListener('change', function () { perbarui(true); });
+    perbarui(false);
 })();
 </script>
 @endpush
