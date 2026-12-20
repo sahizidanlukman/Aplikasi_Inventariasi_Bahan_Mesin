@@ -25,8 +25,11 @@ class LayananPengajuanPengadaan
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function ambilKandidat(): Collection
+    public function ambilKandidat(array $filter = []): Collection
     {
+        $kataKunci = mb_strtolower(trim((string) ($filter['cari'] ?? '')));
+        $statusKandidat = trim((string) ($filter['status_kandidat'] ?? ''));
+
         $baris = $this->kueriUsulanBelumDiajukan()
             ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
             ->join('dosen as d', 'd.nip', '=', 'pd.nip_dosen')
@@ -103,19 +106,50 @@ class LayananPengajuanPengadaan
                     'satuan_pakai' => $satuanPakai,
                 ])->values(),
             ];
+        })->filter(function (array $item) use ($kataKunci, $statusKandidat): bool {
+            if ($kataKunci !== '') {
+                $cocok = str_contains(mb_strtolower($item['kode_barang']), $kataKunci)
+                    || str_contains(mb_strtolower($item['nama']), $kataKunci);
+                if (! $cocok) {
+                    return false;
+                }
+            }
+
+            if ($statusKandidat === 'perlu_ajukan' && $item['mencukupi']) {
+                return false;
+            }
+
+            if ($statusKandidat === 'mencukupi' && ! $item['mencukupi']) {
+                return false;
+            }
+
+            return true;
         })->values();
     }
 
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function ambilRiwayat(): Collection
+    public function ambilRiwayat(array $filter = []): Collection
     {
-        $daftarPengajuan = PengajuanPlp::where('jenis_pengajuan', self::JENIS_PENGAJUAN_PLP)
+        $kataKunci = mb_strtolower(trim((string) ($filter['cari'] ?? '')));
+        $statusRiwayat = trim((string) ($filter['status_riwayat'] ?? ''));
+
+        $kueri = PengajuanPlp::where('jenis_pengajuan', self::JENIS_PENGAJUAN_PLP)
             ->orderByDesc('tanggal_pengajuan')
-            ->orderByDesc('id_pengajuan_plp')
-            ->limit(25)
-            ->get();
+            ->orderByDesc('id_pengajuan_plp');
+
+        if ($statusRiwayat === 'menunggu') {
+            $kueri->whereIn('status', ['menunggu', 'menunggu_kajur']);
+        } elseif ($statusRiwayat === 'disetujui') {
+            $kueri->whereIn('status', ['disetujui', 'dipesan', 'selesai']);
+        } elseif ($statusRiwayat === 'ditolak') {
+            $kueri->whereIn('status', ['ditolak', 'ditolak_kalab']);
+        } elseif ($statusRiwayat !== '') {
+            $kueri->where('status', $statusRiwayat);
+        }
+
+        $daftarPengajuan = $kueri->limit(25)->get();
 
         if ($daftarPengajuan->isEmpty()) {
             return collect();

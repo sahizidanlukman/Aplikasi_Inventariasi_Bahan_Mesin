@@ -216,15 +216,22 @@ class PlpController extends Controller
             ->with('ok', "{$jumlah} pengajuan dosen berhasil dikonfirmasi.");
     }
     
-    public function pengajuan(): View
+    public function pengajuan(Request $request): View
     {
-        $kandidat = $this->layananPengadaan->ambilKandidat();
+        $filter = [
+            'cari' => (string) $request->query('cari', ''),
+            'status_kandidat' => (string) $request->query('status_kandidat', ''),
+            'status_riwayat' => (string) $request->query('status_riwayat', ''),
+        ];
+
+        $kandidat = $this->layananPengadaan->ambilKandidat($filter);
 
         return view('plp.pengajuan', $this->gabungkanDataTampilan([
             'title' => 'Pengajuan Pengadaan 2 Semester',
             'activeKey' => 'plp_pengajuan',
+            'filter' => $filter,
             'kandidat' => $kandidat,
-            'riwayat' => $this->layananPengadaan->ambilRiwayat(),
+            'riwayat' => $this->layananPengadaan->ambilRiwayat($filter),
             'statistik' => $this->layananPengadaan->ambilStatistik($kandidat->count()),
             'toleransiAwal' => LayananPengajuanPengadaan::TOLERANSI_AWAL,
         ]));
