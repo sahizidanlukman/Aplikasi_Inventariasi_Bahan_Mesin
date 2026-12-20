@@ -153,7 +153,7 @@
                                       data-action="{{ route('plp.rak.perbarui_area') }}"
                                       data-field="nama_area"
                                       data-value="{{ $area['nama_area'] }}"
-                                      data-extra='@json(['id_area' => $area['id_area']])'>{{ $area['nama_area'] }}</span>
+                                      data-extra="{{ json_encode(['id_area' => $area['id_area']]) }}">{{ $area['nama_area'] }}</span>
                             </h2>
                             <small class="muted">
                                 Kode Area:
@@ -162,7 +162,7 @@
                                         data-action="{{ route('plp.rak.perbarui_area') }}"
                                         data-field="id_area_baru"
                                         data-value="{{ $area['id_area'] }}"
-                                        data-extra='@json(['id_area' => $area['id_area'], 'nama_area' => $area['nama_area']])'>{{ $area['id_area'] }}</strong>
+                                        data-extra="{{ json_encode(['id_area' => $area['id_area'], 'nama_area' => $area['nama_area']]) }}">{{ $area['id_area'] }}</strong>
                                 &middot; {{ $area['jumlah_lemari'] }} lemari &middot; {{ $area['jumlah_rak'] }} rak
                             </small>
                         </div>
@@ -184,7 +184,7 @@
                                                 data-action="{{ route('plp.rak.perbarui_lemari') }}"
                                                 data-field="nama_lemari"
                                                 data-value="{{ $lemari['nama_lemari'] }}"
-                                                data-extra='@json(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari']])'>{{ $lemari['nama_lemari'] }}</strong>
+                                                data-extra="{{ json_encode(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari']]) }}">{{ $lemari['nama_lemari'] }}</strong>
                                         <br>
                                         <small class="muted">
                                             Kode Lemari:
@@ -193,7 +193,7 @@
                                                     data-action="{{ route('plp.rak.perbarui_lemari') }}"
                                                     data-field="nomor_lemari_baru"
                                                     data-value="{{ $lemari['nomor_lemari'] }}"
-                                                    data-extra='@json(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari'], 'nama_lemari' => $lemari['nama_lemari']])'>{{ $lemari['nomor_lemari'] }}</strong>
+                                                    data-extra="{{ json_encode(['id_area' => $lemari['id_area'], 'nomor_lemari' => $lemari['nomor_lemari'], 'nama_lemari' => $lemari['nama_lemari']]) }}">{{ $lemari['nomor_lemari'] }}</strong>
                                         </small>
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -225,7 +225,7 @@
                                                               data-action="{{ route('plp.rak.perbarui_status') }}"
                                                               data-field="nama_rak"
                                                               data-value="{{ $rak['nama_rak'] ?? '' }}"
-                                                              data-extra='@json(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']])'>{{ $rak['nama_rak'] ?: ('Rak ' . $rak['nomor_rak']) }}</span>
+                                                              data-extra="{{ json_encode(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']]) }}">{{ $rak['nama_rak'] ?: ('Rak ' . $rak['nomor_rak']) }}</span>
                                                     </h2>
                                                     <small class="muted">
                                                         Kode Rak:
@@ -234,7 +234,7 @@
                                                                 data-action="{{ route('plp.rak.perbarui_status') }}"
                                                                 data-field="nomor_rak_baru"
                                                                 data-value="{{ $rak['nomor_rak'] }}"
-                                                                data-extra='@json(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'nama_rak' => $rak['nama_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']])'>{{ $rak['nomor_rak'] }}</strong>
+                                                                data-extra="{{ json_encode(['id_area' => $rak['id_area'], 'nomor_lemari' => $rak['nomor_lemari'], 'nomor_rak' => $rak['nomor_rak'], 'nama_rak' => $rak['nama_rak'], 'status_kapasitas' => $rak['status_kapasitas'], 'keterangan' => $rak['keterangan']]) }}">{{ $rak['nomor_rak'] }}</strong>
                                                         &middot; {{ $area['id_area'] }} / {{ $lemari['nomor_lemari'] }}
                                                     </small>
                                                 </div>
