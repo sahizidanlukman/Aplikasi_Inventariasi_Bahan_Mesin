@@ -36,8 +36,8 @@ class LayananPermintaanMahasiswa
         self::STATUS_DIBATALKAN => 'Dibatalkan',
     ];
 
-    /** Nilai pengajuan_dosen.keputusan yang membuka pengambilan oleh mahasiswa. */
-    private const KEPUTUSAN_PENGAJUAN_DIBUKA = 'disetujui';
+    /** Nilai pengajuan_dosen.status yang membuka pengambilan oleh mahasiswa. */
+    private const STATUS_PENGAJUAN_DIBUKA = 'disetujui';
 
     /** Nilai permintaan_mhs.tipe_ambil untuk pengambilan individu. */
     private const TIPE_AMBIL_INDIVIDU = 'individu';
@@ -141,7 +141,7 @@ class LayananPermintaanMahasiswa
         }
 
         $daftar = PengajuanDosen::query()
-            ->where('keputusan', self::KEPUTUSAN_PENGAJUAN_DIBUKA)
+            ->where('status', self::STATUS_PENGAJUAN_DIBUKA)
             ->whereIn('kode_matkul', $matkul->keys())
             ->where(function ($w) use ($mahasiswa) {
                 $w->whereNull('kelas')->orWhere('kelas', $mahasiswa->kelas);
