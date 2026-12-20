@@ -60,9 +60,11 @@
                     'ditolak' => 'bad',
                     default => 'warn',
                 };
+                $barangsTerkait = $item->getAttribute('barangs_terkait') ?? collect();
+                $satuanUtama = $barangsTerkait->count() === 1 ? $barangsTerkait->first()->satuan : '';
             @endphp
             <div class="box">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px">
                     <div>
                         <h3 style="margin:0 0 4px">
                             {{ $item->id_pengajuan_plp }}
@@ -95,15 +97,15 @@
                 <div class="cards cards-3" style="margin-bottom:14px">
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Stok Saat Pengajuan</span>
-                        <strong style="font-size:24px">{{ $item->stok_saat_itu ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->stok_saat_itu ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Stok Minimum Baru</span>
-                        <strong style="font-size:24px">{{ $item->minimum_baru ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->minimum_baru ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                     <div style="padding:12px 16px">
                         <span style="font-size:12.5px">Jumlah Usulan Pesan</span>
-                        <strong style="font-size:24px">{{ $item->pesan ?? 0 }}</strong>
+                        <strong style="font-size:24px">{{ $item->pesan ?? 0 }}{{ $satuanUtama ? ' ' . $satuanUtama : '' }}</strong>
                     </div>
                 </div>
 
