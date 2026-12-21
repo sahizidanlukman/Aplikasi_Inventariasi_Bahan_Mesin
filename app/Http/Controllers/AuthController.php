@@ -92,6 +92,7 @@ class AuthController extends Controller
             'dosen' => match ($user->jabatanKey()) {
                 'kalab' => 'kalab.approval',
                 'kajur' => 'kajur.dashboard',
+                'koor' => 'koor.dashboard',
                 default => 'dosen.pengajuan',
             },
             'teknisi' => 'teknisi.dashboard',

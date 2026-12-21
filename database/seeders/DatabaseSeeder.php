@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             ['id_jabatan' => 'JAB-01', 'nama_jabatan' => 'Dosen Biasa'],
             ['id_jabatan' => 'JAB-02', 'nama_jabatan' => 'Kepala Lab'],
             ['id_jabatan' => 'JAB-03', 'nama_jabatan' => 'Ketua Jurusan'],
+            ['id_jabatan' => 'JAB-04', 'nama_jabatan' => 'Koordinator MK'],
         ]);
 
         // 2. User Utama (5 Role: admin, dosen, plp, teknisi, mahasiswa)
@@ -90,6 +91,14 @@ class DatabaseSeeder extends Seeder
                 'email' => 'mahasiswa@polban.ac.id',
                 'role' => 'mahasiswa',
             ],
+            [
+                'id_user' => 'USR-009',
+                'username' => 'dosen.koor',
+                'password_hash' => $passwordHash,
+                'nama' => 'Dr. Andi Pratama, M.T. (Dosen - Koordinator MK)',
+                'email' => 'dosen.koor@polban.ac.id',
+                'role' => 'dosen',
+            ],
         ]);
 
         // 3. Subtype User: Dosen, Kalab, PLP, Teknisi, Mahasiswa
@@ -113,6 +122,13 @@ class DatabaseSeeder extends Seeder
                 'id_user' => 'USR-004',
                 'id_jabatan' => 'JAB-03',
                 'prodi' => 'D4 Proses Manufaktur',
+                'lab' => 'Lab Fabrikasi',
+            ],
+            [
+                'nip' => '198304152010121004',
+                'id_user' => 'USR-009',
+                'id_jabatan' => 'JAB-04',
+                'prodi' => 'D3 Teknik Mesin',
                 'lab' => 'Lab Fabrikasi',
             ],
         ]);
@@ -185,6 +201,8 @@ class DatabaseSeeder extends Seeder
             ['nip_dosen' => '198508192012121003', 'kode_matkul' => 'MK-02'],
             ['nip_dosen' => '197805122005011002', 'kode_matkul' => 'MK-03'],
             ['nip_dosen' => '197503102001121001', 'kode_matkul' => 'MK-01'],
+            ['nip_dosen' => '198304152010121004', 'kode_matkul' => 'MK-01'],
+            ['nip_dosen' => '198304152010121004', 'kode_matkul' => 'MK-02'],
         ]);
 
         // 5. Kategori Barang & Master Barang

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -14,7 +15,12 @@ class MasterMatkul extends Model
     protected $keyType = 'string';
     public $timestamps = false;
 
-    protected $fillable = ['kode', 'nama', 'prodi', 'semester', 'lab', 'jobsheet'];
+    protected $fillable = ['kode', 'nama', 'prodi', 'semester', 'lab', 'jobsheet', 'nip_koordinator'];
+
+    public function koordinator(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'nip_koordinator', 'nip');
+    }
 
     public function dosens(): BelongsToMany
     {

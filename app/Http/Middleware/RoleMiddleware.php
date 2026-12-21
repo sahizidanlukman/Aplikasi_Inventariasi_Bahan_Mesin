@@ -23,7 +23,7 @@ class RoleMiddleware
         // 2. Kumpulkan daftar hak akses yang dimiliki user saat ini
         $userAccess = [$user->role];
 
-        // Khusus role dosen, tambahkan jabatannya ('biasa' / 'kalab' / 'kajur')
+        // Khusus role dosen, tambahkan jabatannya ('biasa' / 'kalab' / 'kajur' / 'koor')
         if ($user->role === 'dosen') {
             $jabatan = $user->jabatanKey();
             if ($jabatan !== '') {

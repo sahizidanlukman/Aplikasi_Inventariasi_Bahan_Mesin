@@ -38,6 +38,11 @@ class Dosen extends Model
         return $this->belongsToMany(MasterMatkul::class, 'dosen_matkul', 'nip_dosen', 'kode_matkul');
     }
 
+    public function matkulDikoordinasi(): HasMany
+    {
+        return $this->hasMany(MasterMatkul::class, 'nip_koordinator', 'nip');
+    }
+
     public function pengajuanDosens(): HasMany
     {
         return $this->hasMany(PengajuanDosen::class, 'nip_dosen', 'nip');

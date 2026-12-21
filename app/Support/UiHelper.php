@@ -60,6 +60,19 @@ class UiHelper
                 ];
             }
 
+            if ($jabKey === 'koor') {
+                return [
+                    'theme' => '#0D4F8B',
+                    'box' => '#1B62A3',
+                    'soft' => '#EBF3FA',
+                    'border' => '#CCE0F5',
+                    'role_short' => 'Dosen · Koordinator MK',
+                    'modul' => $activeKey === 'usulan_koor'
+                        ? 'Modul: Usulan Bahan & RPS 2 Semester'
+                        : 'Modul: Pemenuhan Kebutuhan Praktikum MK',
+                ];
+            }
+
             return [
                 'theme' => '#1A44A7',
                 'box' => '#2753BA',
@@ -151,6 +164,18 @@ class UiHelper
                         'approval_kajur' => ['label' => 'Approval Final Pengadaan', 'route' => 'kajur.approval'],
                         'stok_kajur' => ['label' => 'Stok Bahan Lab', 'route' => 'kajur.stok'],
                         'rekap_kajur' => ['label' => 'Rekap Pengajuan & Beli', 'route' => 'kajur.rekap'],
+                    ],
+                    'PERAN DOSEN PENGAMPU' => [
+                        'pengajuan_dosen' => ['label' => 'Permintaan & Usulan Bahan', 'route' => 'dosen.pengajuan'],
+                    ],
+                ];
+            }
+
+            if ($jabKey === 'koor') {
+                return [
+                    'KOORDINATOR MK' => [
+                        'dashboard_koor' => ['label' => 'Dashboard Pemenuhan MK', 'route' => 'koor.dashboard'],
+                        'usulan_koor' => ['label' => 'Usulan RPS (2 Smt)', 'route' => 'koor.usulan'],
                     ],
                     'PERAN DOSEN PENGAMPU' => [
                         'pengajuan_dosen' => ['label' => 'Permintaan & Usulan Bahan', 'route' => 'dosen.pengajuan'],

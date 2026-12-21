@@ -211,7 +211,7 @@ class AdminController extends Controller
      */
     public function matkul(): View
     {
-        $matkuls = MasterMatkul::with('dosens.user')
+        $matkuls = MasterMatkul::with(['dosens.user', 'koordinator.user'])
             ->orderBy('kode')
             ->get();
 
@@ -238,11 +238,14 @@ class AdminController extends Controller
             'prodi' => ['required', 'string', 'max:100'],
             'semester' => ['required', 'integer', 'min:1', 'max:8'],
             'jobsheet' => ['nullable', 'string', 'max:255'],
+            'nip_koordinator' => ['nullable', 'exists:dosen,nip'],
             'dosen_nips' => ['nullable', 'array'],
             'dosen_nips.*' => ['exists:dosen,nip'],
         ]);
 
         DB::transaction(function () use ($data) {
+            $nipKoor = filled($data['nip_koordinator'] ?? null) ? trim($data['nip_koordinator']) : null;
+
             $matkul = MasterMatkul::create([
                 'kode' => strtoupper(trim($data['kode'])),
                 'nama' => trim($data['nama']),
@@ -250,10 +253,15 @@ class AdminController extends Controller
                 'semester' => (int) $data['semester'],
                 'lab' => UiHelper::DEFAULT_LAB,
                 'jobsheet' => $data['jobsheet'] ? trim($data['jobsheet']) : null,
+                'nip_koordinator' => $nipKoor,
             ]);
 
-            if (! empty($data['dosen_nips'])) {
-                $matkul->dosens()->sync($data['dosen_nips']);
+            $nips = $data['dosen_nips'] ?? [];
+            if ($nipKoor && ! in_array($nipKoor, $nips, true)) {
+                $nips[] = $nipKoor;
+            }
+            if (! empty($nips)) {
+                $matkul->dosens()->sync($nips);
             }
         });
 
@@ -263,22 +271,33 @@ class AdminController extends Controller
     }
 
     /**
-     * Atur / perbarui daftar dosen pengampu pada satu mata kuliah (tabel pivot `dosen_matkul`).
+     * Atur / perbarui Koordinator MK (`master_matkul.nip_koordinator`) & dosen pengampu (`dosen_matkul`).
      */
     public function syncDosenMatkul(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'kode_matkul' => ['required', 'exists:master_matkul,kode'],
+            'nip_koordinator' => ['nullable', 'exists:dosen,nip'],
             'dosen_nips' => ['nullable', 'array'],
             'dosen_nips.*' => ['exists:dosen,nip'],
         ]);
 
         $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
-        $matkul->dosens()->sync($data['dosen_nips'] ?? []);
+        $nipKoor = filled($data['nip_koordinator'] ?? null) ? trim($data['nip_koordinator']) : null;
+        $nips = $data['dosen_nips'] ?? [];
+
+        if ($nipKoor && ! in_array($nipKoor, $nips, true)) {
+            $nips[] = $nipKoor;
+        }
+
+        DB::transaction(function () use ($matkul, $nipKoor, $nips) {
+            $matkul->update(['nip_koordinator' => $nipKoor]);
+            $matkul->dosens()->sync($nips);
+        });
 
         return redirect()
             ->route('admin.matkul')
-            ->with('ok', "Daftar dosen pengampu untuk {$matkul->nama} berhasil diperbarui.");
+            ->with('ok', "Koordinator MK & dosen pengampu untuk {$matkul->nama} berhasil diperbarui.");
     }
 
     /**

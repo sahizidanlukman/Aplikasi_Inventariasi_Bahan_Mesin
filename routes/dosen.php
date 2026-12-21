@@ -1,9 +1,10 @@
 <?php
 
 use App\Http\Controllers\DosenController;
-use App\Http\Controllers\KalabController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\KajurController;
+use App\Http\Controllers\KalabController;
+use App\Http\Controllers\KoorController;
+use Illuminate\Support\Facades\Route;
 
 // Menu Dosen Pengampu (tersedia untuk seluruh user ber-role dosen: Biasa, Kalab, dan Kajur)
 Route::prefix('dosen')->name('dosen.')->middleware(['auth', 'role:dosen'])->group(function () {
@@ -28,4 +29,12 @@ Route::prefix('kajur')->name('kajur.')->middleware(['auth', 'role:kajur'])->grou
     Route::get('/stok/export', [KajurController::class, 'exportStok'])->name('stok.export');
     Route::get('/rekap', [KajurController::class, 'rekap'])->name('rekap');
     Route::get('/rekap/export', [KajurController::class, 'exportRekap'])->name('rekap.export');
+});
+
+// Menu Tambahan Jabatan Koordinator Mata Kuliah (JAB-04)
+Route::prefix('koor')->name('koor.')->middleware(['auth', 'role:koor'])->group(function () {
+    Route::get('/dashboard', [KoorController::class, 'dashboard'])->name('dashboard');
+    Route::get('/usulan', [KoorController::class, 'usulan'])->name('usulan');
+    Route::post('/usulan', [KoorController::class, 'storeUsulan'])->name('usulan.store');
+    Route::patch('/matkul/{kode}/rps', [KoorController::class, 'updateRps'])->name('matkul.rps');
 });

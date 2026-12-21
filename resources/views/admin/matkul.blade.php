@@ -58,6 +58,16 @@
                     </div>
                 </div>
 
+                <label for="mk_koor">Koordinator Mata Kuliah (1 Dosen per MK)</label>
+                <select id="mk_koor" name="nip_koordinator">
+                    <option value="">-- Belum ditentukan --</option>
+                    @foreach($dosens as $dsn)
+                        <option value="{{ $dsn->nip }}" @selected(old('nip_koordinator') === $dsn->nip)>
+                            {{ $dsn->user?->nama }} ({{ $dsn->nip }})
+                        </option>
+                    @endforeach
+                </select>
+
                 <label>Dosen Pengampu (Opsional, bisa lebih dari 1)</label>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
                     @foreach($dosens as $dsn)
@@ -72,32 +82,46 @@
             </form>
         </div>
 
-        {{-- FORM 2: ATUR DOSEN PENGAMPU (TABEL PIVOT dosen_matkul) --}}
+        {{-- FORM 2: ATUR KOORDINATOR MK & DOSEN PENGAMPU --}}
         <div class="box form">
-            <h3>Atur Dosen Pengampu Mata Kuliah</h3>
+            <h3>Atur Koordinator MK &amp; Dosen Pengampu</h3>
             <p class="muted" style="font-size:12.5px;margin:0 0 12px">
-                Pilih mata kuliah lalu centang dosen yang mengampunya. Mata kuliah yang dipilih akan otomatis muncul saat dosen tersebut mengajukan kebutuhan bahan.
+                Tetapkan 1 Koordinator MK dan daftar dosen pengampu untuk tiap mata kuliah.
             </p>
-            <form method="post" action="{{ route('admin.matkul.sync') }}">
+            <form method="post" action="{{ route('admin.matkul.sync') }}" id="formSyncMatkul">
                 @csrf
                 <label for="sync_mk">Pilih Mata Kuliah *</label>
                 <select id="sync_mk" name="kode_matkul" required>
                     @foreach($matkuls as $mk)
-                        <option value="{{ $mk->kode }}">{{ $mk->kode }} — {{ $mk->nama }} ({{ $mk->prodi }})</option>
+                        <option value="{{ $mk->kode }}"
+                                data-koor="{{ $mk->nip_koordinator ?? '' }}"
+                                data-pengampu="{{ $mk->dosens->pluck('nip')->implode(',') }}">
+                            {{ $mk->kode }} — {{ $mk->nama }} ({{ $mk->prodi }})
+                        </option>
                     @endforeach
                 </select>
 
-                <label>Centang Dosen Pengampu *</label>
+                <label for="sync_koor">Koordinator Mata Kuliah</label>
+                <select id="sync_koor" name="nip_koordinator">
+                    <option value="">-- Belum ditentukan --</option>
+                    @foreach($dosens as $dsn)
+                        <option value="{{ $dsn->nip }}">
+                            {{ $dsn->user?->nama }} — {{ $dsn->jabatan?->nama_jabatan }}
+                        </option>
+                    @endforeach
+                </select>
+
+                <label>Centang Dosen Pengampu</label>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC">
                     @foreach($dosens as $dsn)
                         <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:var(--ink)">
-                            <input type="checkbox" name="dosen_nips[]" value="{{ $dsn->nip }}" style="width:16px;height:16px;margin:0">
+                            <input type="checkbox" class="sync-pengampu-cb" name="dosen_nips[]" value="{{ $dsn->nip }}" style="width:16px;height:16px;margin:0">
                             <span>{{ $dsn->user?->nama }} — <small class="muted">{{ $dsn->jabatan?->nama_jabatan }}</small></span>
                         </label>
                     @endforeach
                 </div>
 
-                <button class="btn" type="submit">Simpan Pemetaan Pengampu</button>
+                <button class="btn" type="submit">Simpan Koordinator &amp; Pengampu</button>
             </form>
         </div>
     </div>
@@ -111,7 +135,7 @@
                     <th>Kode</th>
                     <th>Nama Mata Kuliah &amp; Jobsheet</th>
                     <th>Prodi &amp; Semester</th>
-                    <th>Lab</th>
+                    <th>Koordinator MK</th>
                     <th>Dosen Pengampu</th>
                     <th>Aksi</th>
                 </tr>
@@ -121,11 +145,17 @@
                         <td>
                             <strong>{{ $mk->nama }}</strong>
                             @if($mk->jobsheet)
-                                <br><small class="muted">Jobsheet: {{ $mk->jobsheet }}</small>
+                                <br><small class="muted">RPS: {{ $mk->jobsheet }}</small>
                             @endif
                         </td>
-                        <td>{{ $mk->prodi }}<br><small class="muted">Semester {{ $mk->semester }}</small></td>
-                        <td><span class="chip ok">{{ $mk->lab }}</span></td>
+                        <td>{{ $mk->prodi }}<br><small class="muted">Semester {{ $mk->semester }} &middot; {{ $mk->lab }}</small></td>
+                        <td>
+                            @if($mk->koordinator)
+                                <span class="chip warn">{{ $mk->koordinator->user?->nama ?? $mk->nip_koordinator }}</span>
+                            @else
+                                <span class="muted">Belum diatur</span>
+                            @endif
+                        </td>
                         <td>
                             @forelse($mk->dosens as $dsn)
                                 <span class="chip ok" style="margin:2px 2px 2px 0">{{ $dsn->user?->nama ?? $dsn->nip }}</span>
@@ -149,3 +179,24 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const mkSelect = document.getElementById('sync_mk');
+    const koorSelect = document.getElementById('sync_koor');
+    const cbs = Array.from(document.querySelectorAll('.sync-pengampu-cb'));
+
+    function syncForm() {
+        const opt = mkSelect?.options[mkSelect.selectedIndex];
+        if (!opt) return;
+        if (koorSelect) koorSelect.value = opt.dataset.koor || '';
+        const list = (opt.dataset.pengampu || '').split(',').filter(Boolean);
+        cbs.forEach((cb) => { cb.checked = list.includes(cb.value); });
+    }
+
+    mkSelect?.addEventListener('change', syncForm);
+    syncForm();
+})();
+</script>
+@endpush

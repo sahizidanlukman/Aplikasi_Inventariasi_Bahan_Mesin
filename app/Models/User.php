@@ -58,7 +58,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Normalisasi key jabatan dosen: 'biasa' | 'kalab' | 'kajur' | ''
+     * Normalisasi key jabatan dosen: 'biasa' | 'kalab' | 'kajur' | 'koor' | ''
      */
     public function jabatanKey(): string
     {
@@ -79,6 +79,10 @@ class User extends Authenticatable
             return 'kajur';
         }
 
+        if ($dosen->id_jabatan === 'JAB-04') {
+            return 'koor';
+        }
+
         return 'biasa';
     }
 
@@ -90,5 +94,10 @@ class User extends Authenticatable
     public function isKajur(): bool
     {
         return $this->jabatanKey() === 'kajur';
+    }
+
+    public function isKoor(): bool
+    {
+        return $this->jabatanKey() === 'koor';
     }
 }
