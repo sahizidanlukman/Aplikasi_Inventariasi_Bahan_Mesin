@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Barang;
+use App\Models\Mahasiswa;
 use App\Models\PengajuanDosen;
 use App\Models\PengajuanPlp;
 use App\Models\User;
@@ -44,111 +45,183 @@ class DosenKalabTest extends TestCase
             ->assertRedirect('/dosen/pengajuan');
     }
 
-    public function test_dosen_biasa_catalog_hides_stock_numbers(): void
+    public function test_dosen_and_kalab_catalog_shows_clean_card_details_and_lembar_pxl_inputs(): void
     {
         $dosenUser = User::where('username', 'dosen')->firstOrFail();
+        $kalabUser = User::where('username', 'dosen.kalab')->firstOrFail();
 
-        $response = $this->actingAs($dosenUser)->get('/dosen/pengajuan');
+        foreach ([$dosenUser, $kalabUser] as $user) {
+            $response = $this->actingAs($user)->get('/dosen/pengajuan');
 
-        $response->assertOk();
-        $response->assertSee('Baja Pejal ST37');
-        $response->assertSee('Logam Batangan');
-        $response->assertDontSee('Stok:');
+            $response->assertOk();
+            $response->assertSee('Baja Pejal ST37');
+            $response->assertSee('Aluminium seri 6061, Ø35 mm');
+            $response->assertSee('Kebutuhan / Mhs (cm)');
+            $response->assertSee('Ukuran / Mhs (P &times; L, mm)', false);
+            $response->assertSee('name="sheet_items[MPK-0021][panjang]"', false);
+            $response->assertSee('name="sheet_items[MPK-0021][lebar]"', false);
+            $response->assertDontSee('name="items[MPK-0021]"', false);
+            $response->assertDontSee('Satuan:');
+            $response->assertDontSee('Stok:');
+            $response->assertDontSee('usulan_2smt');
+            $response->assertDontSee('name="jml_mhs"', false);
+        }
     }
 
-    public function test_dosen_can_sync_matkul_diampu(): void
+    public function test_matkul_tab_is_read_only_for_dosen_biasa_and_kalab(): void
     {
         $dosenUser = User::where('username', 'dosen')->firstOrFail();
+        $kalabUser = User::where('username', 'dosen.kalab')->firstOrFail();
 
-        $response = $this->actingAs($dosenUser)->post('/dosen/matkul', [
-            'kode_matkuls' => ['MK-01', 'MK-03'],
-        ]);
+        foreach ([$dosenUser, $kalabUser] as $user) {
+            $response = $this->actingAs($user)->get('/dosen/pengajuan?tab=matkul');
+            $response->assertOk();
+            $response->assertSee('Informasi Dosen');
+            $response->assertSee('Mata Kuliah Aktif yang Diampu');
+            $response->assertDontSee('Simpan Mata Kuliah Diampu');
 
-        $response->assertRedirect('/dosen/pengajuan?tab=matkul');
-        $this->assertDatabaseHas('dosen_matkul', [
-            'nip_dosen' => '198508192012121003',
-            'kode_matkul' => 'MK-03',
-        ]);
-        $this->assertDatabaseMissing('dosen_matkul', [
-            'nip_dosen' => '198508192012121003',
-            'kode_matkul' => 'MK-02',
-        ]);
+            $this->actingAs($user)
+                ->post('/dosen/matkul', ['kode_matkuls' => ['MK-01']])
+                ->assertNotFound();
+        }
     }
 
-    public function test_dosen_can_submit_multi_item_pengajuan_and_see_it_in_riwayat(): void
+    public function test_dosen_submits_praktikum_request_with_automatic_student_multiplier_and_lembar_pxl(): void
     {
         $dosenUser = User::where('username', 'dosen')->firstOrFail();
 
+        // Di seeder, kelas 2B-TM memiliki 2 akun mahasiswa
+        $this->assertSame(2, Mahasiswa::where('kelas', '2B-TM')->count());
+
+        // MPK-0021 berukuran 1200 x 2400 mm (2.880.000 mm^2/lembar).
+        // Input 1000 x 2000 mm per mahasiswa * 2 mhs = 4.000.000 mm^2 => ceil(4.000.000 / 2.880.000) = 2 lembar
         $response = $this->actingAs($dosenUser)->post('/dosen/pengajuan', [
             'kode_matkul' => 'MK-01',
-            'jenis_pengajuan' => 'usulan_2smt',
-            'kelas' => '2A-TM',
-            'sub_praktikum' => 'Bubut Ulir',
-            'jml_mhs' => 28,
-            'ukuran_per_mhs' => 15,
-            'ukuran_pcs' => 100,
-            'catatan' => 'Kebutuhan semester depan',
+            'kelas' => '2B-TM',
+            'sub_praktikum' => 'Bubut & Plat',
+            'catatan' => 'Kebutuhan praktikum mingguan',
             'items' => [
-                'MPK-0012' => 420,
-                'MPK-0018' => 100,
-                'MPK-0021' => 0,
+                'MPK-0012' => 20,
+                'MPK-0018' => 15.5,
+            ],
+            'sheet_items' => [
+                'MPK-0021' => ['panjang' => 1000, 'lebar' => 2000],
             ],
         ]);
 
         $response->assertRedirect('/dosen/pengajuan?tab=riwayat');
 
-        $created = PengajuanDosen::where('kelas', '2A-TM')->first();
+        $created = PengajuanDosen::where('sub_praktikum', 'Bubut & Plat')->first();
         $this->assertNotNull($created);
+        $this->assertSame('permintaan_pakai', $created->jenis_pengajuan);
         $this->assertSame('menunggu', $created->status);
-        $this->assertSame('usulan_2smt', $created->jenis_pengajuan);
+        $this->assertSame('2B-TM', $created->kelas);
+        $this->assertSame(2, (int) $created->jml_mhs);
+        $this->assertStringContainsString('1000 × 2000 mm/mhs × 2 mhs = 2 lembar', (string) $created->catatan);
+
         $this->assertDatabaseHas('detail_pengajuan_dosen', [
             'id_pengajuan_dosen' => $created->id_pengajuan_dosen,
             'kode_barang' => 'MPK-0012',
-            'jumlah_diminta' => 420,
+            'jumlah_diminta' => 40,
         ]);
         $this->assertDatabaseHas('detail_pengajuan_dosen', [
             'id_pengajuan_dosen' => $created->id_pengajuan_dosen,
             'kode_barang' => 'MPK-0018',
-            'jumlah_diminta' => 100,
+            'jumlah_diminta' => 31,
         ]);
-        $this->assertDatabaseMissing('detail_pengajuan_dosen', [
+        $this->assertDatabaseHas('detail_pengajuan_dosen', [
             'id_pengajuan_dosen' => $created->id_pengajuan_dosen,
             'kode_barang' => 'MPK-0021',
+            'jumlah_diminta' => 2,
+        ]);
+
+        $riwayat = $this->actingAs($dosenUser)->get('/dosen/pengajuan?tab=riwayat');
+        $riwayat->assertOk();
+        $riwayat->assertSee('Bubut &amp; Plat', false);
+        $riwayat->assertSee('20 cm/mhs');
+        $riwayat->assertSee('1000 × 2000 mm/mhs');
+    }
+
+    public function test_kalab_also_submits_lembar_pxl_praktikum_like_dosen_biasa(): void
+    {
+        $kalabUser = User::where('username', 'dosen.kalab')->firstOrFail();
+
+        // 300 x 200 mm per mhs * 2 mhs = 120.000 mm^2 => ceil(120.000 / 2.880.000) = 1 lembar
+        $response = $this->actingAs($kalabUser)->post('/dosen/pengajuan', [
+            'kode_matkul' => 'MK-03',
+            'kelas' => '2B-TM',
+            'sub_praktikum' => 'Uji Plat',
+            'sheet_items' => [
+                'MPK-0021' => ['panjang' => 300, 'lebar' => 200],
+            ],
+        ]);
+
+        $response->assertRedirect('/dosen/pengajuan?tab=riwayat');
+
+        $created = PengajuanDosen::where('sub_praktikum', 'Uji Plat')->first();
+        $this->assertNotNull($created);
+        $this->assertDatabaseHas('detail_pengajuan_dosen', [
+            'id_pengajuan_dosen' => $created->id_pengajuan_dosen,
+            'kode_barang' => 'MPK-0021',
+            'jumlah_diminta' => 1,
         ]);
     }
 
-    public function test_dosen_cannot_submit_unassigned_matkul_or_empty_items(): void
+    public function test_dosen_validation_for_partial_lembar_unassigned_matkul_unknown_kelas_and_empty_items(): void
     {
         $dosenUser = User::where('username', 'dosen')->firstOrFail();
 
-        // MK-03 tidak diampu oleh Pak Irfan (hanya MK-01 & MK-02)
+        // Lembar hanya isi panjang tanpa lebar harus gagal
+        $this->actingAs($dosenUser)
+            ->post('/dosen/pengajuan', [
+                'kode_matkul' => 'MK-01',
+                'kelas' => '2B-TM',
+                'sheet_items' => ['MPK-0021' => ['panjang' => 300, 'lebar' => 0]],
+            ])
+            ->assertSessionHas('bad');
+
+        // MK-03 tidak diampu oleh Pak Irfan
         $this->actingAs($dosenUser)
             ->post('/dosen/pengajuan', [
                 'kode_matkul' => 'MK-03',
-                'jenis_pengajuan' => 'permintaan_pakai',
+                'kelas' => '2B-TM',
                 'items' => ['MPK-0012' => 10],
             ])
             ->assertSessionHas('bad');
 
-        // Semua jumlah 0
+        // Kelas tidak terdaftar di tabel mahasiswa
         $this->actingAs($dosenUser)
             ->post('/dosen/pengajuan', [
                 'kode_matkul' => 'MK-01',
-                'jenis_pengajuan' => 'permintaan_pakai',
+                'kelas' => 'KELAS-TIDAK-ADA',
+                'items' => ['MPK-0012' => 10],
+            ])
+            ->assertSessionHasErrors('kelas');
+
+        // Semua kebutuhan 0
+        $this->actingAs($dosenUser)
+            ->post('/dosen/pengajuan', [
+                'kode_matkul' => 'MK-01',
+                'kelas' => '2B-TM',
                 'items' => ['MPK-0012' => 0],
             ])
             ->assertSessionHas('bad');
     }
 
-    public function test_kalab_can_access_dosen_and_kalab_pages(): void
+    public function test_kalab_approval_displays_prominent_barang_name_and_other_kalab_pages(): void
     {
         $kalabUser = User::where('username', 'dosen.kalab')->firstOrFail();
 
-        $this->actingAs($kalabUser)->get('/kalab/approval')->assertOk()->assertSee('PPLP-2026-001');
+        $approval = $this->actingAs($kalabUser)->get('/kalab/approval');
+        $approval->assertOk();
+        $approval->assertSee('PPLP-2026-001');
+        $approval->assertSee('Baja Pejal ST37');
+        $approval->assertSee('MPK-0012');
+        $approval->assertSee('770 cm');
+
         $this->actingAs($kalabUser)->get('/kalab/monitoring')->assertOk()->assertSee('PDSN-2026-001');
         $this->actingAs($kalabUser)->get('/kalab/monitoring?tab=plp')->assertOk()->assertSee('PPLP-2026-001');
         $this->actingAs($kalabUser)->get('/kalab/peringatan')->assertOk()->assertSee('MPK-0012');
-        $this->actingAs($kalabUser)->get('/dosen/pengajuan')->assertOk()->assertSee('MK-03');
     }
 
     public function test_kalab_can_approve_pengajuan_plp_and_cannot_redecide(): void
@@ -218,4 +291,3 @@ class DosenKalabTest extends TestCase
         $this->assertFalse(Barang::findOrFail('MPK-0018')->isLowStock());
     }
 }
-

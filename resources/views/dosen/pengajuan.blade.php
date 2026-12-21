@@ -2,21 +2,21 @@
 
 @section('header_cta')
     <a class="btn head-cta {{ $tab === 'riwayat' ? 'sec' : '' }}" href="{{ route('dosen.pengajuan', ['tab' => $tab === 'riwayat' ? 'katalog' : 'riwayat']) }}">
-        {{ $tab === 'riwayat' ? '+ Buat Pengajuan Baru' : 'Lihat Riwayat (' . $riwayatStats['total'] . ')' }}
+        {{ $tab === 'riwayat' ? '+ Buat Permintaan Baru' : 'Lihat Riwayat (' . $riwayatStats['total'] . ')' }}
     </a>
 @endsection
 
 @section('content')
     <div class="tabs" role="tablist" aria-label="Menu Dosen Pengampu">
         <a href="{{ route('dosen.pengajuan', ['tab' => 'katalog']) }}" class="{{ $tab === 'katalog' ? 'on' : '' }}">
-            Katalog &amp; Ajukan Bahan
+            Katalog &amp; Permintaan Praktikum
         </a>
         <a href="{{ route('dosen.pengajuan', ['tab' => 'riwayat']) }}" class="{{ $tab === 'riwayat' ? 'on' : '' }}">
             Riwayat &amp; Keputusan PLP
             <span class="badge">{{ $riwayatStats['total'] }}</span>
         </a>
         <a href="{{ route('dosen.pengajuan', ['tab' => 'matkul']) }}" class="{{ $tab === 'matkul' ? 'on' : '' }}">
-            Status &amp; Matkul Diampu
+            Informasi Dosen &amp; Matkul Aktif
             <span class="badge">{{ $dosenMatkuls->count() }}</span>
         </a>
     </div>
@@ -24,7 +24,13 @@
     @if($tab === 'katalog')
         @if($dosenMatkuls->isEmpty())
             <div class="flash warn">
-                Anda belum memiliki mata kuliah yang ditetapkan. Hubungi <strong>Administrator</strong> untuk pemetaan mata kuliah pengampu sebelum mengirim pengajuan bahan.
+                Anda belum memiliki mata kuliah yang ditetapkan. Hubungi <strong>Administrator</strong> untuk pemetaan mata kuliah pengampu sebelum mengirim permintaan bahan praktikum.
+            </div>
+        @endif
+
+        @if($kelasList->isEmpty())
+            <div class="flash warn">
+                Belum ada data akun mahasiswa di sistem. Hubungi <strong>Administrator</strong> untuk menambahkan akun mahasiswa agar jumlah mahasiswa kelas dapat dihitung otomatis.
             </div>
         @endif
 
@@ -50,22 +56,30 @@
                                 </select>
                             </div>
                         </div>
-                        @if($hideStock)
-                            <p class="muted" style="font-size:12px;margin:10px 0 0">
-                                Informasi angka stok gudang disembunyikan untuk peran Dosen Pengampu. Pilih bahan dan jumlah kebutuhan sesuai jobsheet praktikum.
-                            </p>
-                        @endif
+                        <p class="muted" style="font-size:12px;margin:10px 0 0">
+                            Masukkan kebutuhan bahan <strong>untuk 1 mahasiswa</strong> pada kartu di bawah (khusus bahan satuan <strong>lembar</strong> diisi <strong>panjang &times; lebar</strong>). Sistem akan mengalikan otomatis dengan jumlah mahasiswa kelas yang dipilih.
+                        </p>
                     </div>
 
                     <div class="dsn-grid" id="catalogGrid">
                         @forelse($barangs as $barang)
                             @php
-                                $oldQty = (int) old('items.' . $barang->kode_barang, 0);
+                                $isLembar = (bool) $barang->getAttribute('is_lembar');
+                                $sheetSpec = $barang->getAttribute('sheet_spec') ?? ['area' => 0, 'unit' => 'mm'];
+                                $oldQty = old('items.' . $barang->kode_barang, 0);
+                                $oldPanjang = old('sheet_items.' . $barang->kode_barang . '.panjang', '');
+                                $oldLebar = old('sheet_items.' . $barang->kode_barang . '.lebar', '');
+                                $isSelected = $isLembar
+                                    ? ((float) $oldPanjang > 0 && (float) $oldLebar > 0)
+                                    : ((float) $oldQty > 0);
                             @endphp
-                            <div class="dsn-card {{ $oldQty > 0 ? 'selected' : '' }}"
+                            <div class="dsn-card {{ $isSelected ? 'selected' : '' }}"
                                  data-kode="{{ $barang->kode_barang }}"
                                  data-nama="{{ $barang->nama }}"
                                  data-satuan="{{ $barang->satuan }}"
+                                 data-is-lembar="{{ $isLembar ? '1' : '0' }}"
+                                 data-sheet-area="{{ $sheetSpec['area'] ?? 0 }}"
+                                 data-sheet-unit="{{ $sheetSpec['unit'] ?? 'mm' }}"
                                  data-kategori="{{ $barang->kode_kategori }}"
                                  data-search="{{ strtolower($barang->kode_barang . ' ' . $barang->nama . ' ' . $barang->ukuran . ' ' . ($barang->spesifikasi ?? '') . ' ' . ($barang->kategori?->nama_kategori ?? '')) }}">
                                 <div>
@@ -74,35 +88,61 @@
                                         <small class="muted" style="font-size:11.5px;font-weight:600">{{ $barang->kategori?->nama_kategori ?? $barang->kode_kategori }}</small>
                                     </div>
                                     <h4>{{ $barang->nama }}</h4>
-                                    <p class="dsn-card-spec">
+                                    <p class="dsn-card-spec" style="margin-bottom:0">
                                         {{ $barang->ukuran }}
                                         @if($barang->spesifikasi)
                                             <br>{{ $barang->spesifikasi }}
                                         @endif
                                     </p>
-                                    <div style="font-size:12px;color:#475467;display:flex;flex-wrap:wrap;gap:6px">
-                                        <span>Satuan: <strong>{{ $barang->satuan }}</strong></span>
-                                        @if($barang->ukuran_pcs)
-                                            <span>&middot; 1 pcs = {{ rtrim(rtrim(number_format((float) $barang->ukuran_pcs, 2, '.', ''), '0'), '.') }} {{ $barang->satuan }}</span>
-                                        @endif
-                                        @if(! $hideStock && isset($barang->stok))
-                                            <span>&middot; Stok: <strong>{{ $barang->stok }}</strong></span>
-                                        @endif
-                                    </div>
                                 </div>
 
-                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #EEF2F6">
-                                    <small class="muted" style="font-weight:600">Jumlah ({{ $barang->satuan }})</small>
-                                    <div class="dsn-qty-ctrl">
-                                        <button type="button" class="dsn-qty-btn" data-action="dec" aria-label="Kurangi {{ $barang->nama }}">&minus;</button>
-                                        <input type="number"
-                                               class="dsn-qty-input"
-                                               name="items[{{ $barang->kode_barang }}]"
-                                               value="{{ $oldQty }}"
-                                               min="0"
-                                               max="100000">
-                                        <button type="button" class="dsn-qty-btn" data-action="inc" aria-label="Tambah {{ $barang->nama }}">+</button>
-                                    </div>
+                                <div style="padding-top:10px;border-top:1px solid #EEF2F6">
+                                    @if($isLembar)
+                                        <small class="muted" style="display:block;font-weight:600;margin-bottom:6px">
+                                            Ukuran / Mhs (P &times; L, {{ $sheetSpec['unit'] ?? 'mm' }})
+                                        </small>
+                                        <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center">
+                                            <input type="number"
+                                                   class="dsn-sheet-input"
+                                                   data-dim="panjang"
+                                                   name="sheet_items[{{ $barang->kode_barang }}][panjang]"
+                                                   value="{{ $oldPanjang }}"
+                                                   min="0"
+                                                   max="100000"
+                                                   step="any"
+                                                   placeholder="P"
+                                                   aria-label="Panjang per mahasiswa {{ $barang->nama }}"
+                                                   style="width:100%;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;text-align:center;font-weight:700;font-size:13px">
+                                            <span class="muted" style="font-weight:700">&times;</span>
+                                            <input type="number"
+                                                   class="dsn-sheet-input"
+                                                   data-dim="lebar"
+                                                   name="sheet_items[{{ $barang->kode_barang }}][lebar]"
+                                                   value="{{ $oldLebar }}"
+                                                   min="0"
+                                                   max="100000"
+                                                   step="any"
+                                                   placeholder="L"
+                                                   aria-label="Lebar per mahasiswa {{ $barang->nama }}"
+                                                   style="width:100%;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;text-align:center;font-weight:700;font-size:13px">
+                                        </div>
+                                    @else
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                            <small class="muted" style="font-weight:600">Kebutuhan / Mhs ({{ $barang->satuan }})</small>
+                                            <div class="dsn-qty-ctrl">
+                                                <button type="button" class="dsn-qty-btn" data-action="dec" aria-label="Kurangi {{ $barang->nama }}">&minus;</button>
+                                                <input type="number"
+                                                       class="dsn-qty-input"
+                                                       name="items[{{ $barang->kode_barang }}]"
+                                                       value="{{ $oldQty }}"
+                                                       min="0"
+                                                       max="10000"
+                                                       step="any">
+                                                <button type="button" class="dsn-qty-btn" data-action="inc" aria-label="Tambah {{ $barang->nama }}">+</button>
+                                            </div>
+                                        </div>
+                                    @endif
+                                    <div class="dsn-card-calc muted" style="font-size:11.5px;margin-top:6px;text-align:right;min-height:16px"></div>
                                 </div>
                             </div>
                         @empty
@@ -115,15 +155,12 @@
                     </div>
                 </div>
 
-                {{-- KOLOM KANAN: RINGKASAN & FORM PENGAJUAN --}}
+                {{-- KOLOM KANAN: RINGKASAN & FORM PENGAJUAN PRAKTIKUM --}}
                 <aside class="dsn-summary-panel form">
-                    <h3 style="margin-top:0">Ringkasan Pengajuan Bahan</h3>
+                    <h3 style="margin-top:0">Permintaan Bahan Praktikum</h3>
 
-                    <div id="selectedSummaryBox" class="calc" style="margin-bottom:14px">
-                        <div style="font-weight:700;margin-bottom:4px">Bahan Dipilih (<span id="selectedCount">0</span> item)</div>
-                        <div id="selectedList" class="muted" style="font-size:12.5px">
-                            Belum ada bahan dipilih. Tambahkan jumlah pada kartu katalog di samping.
-                        </div>
+                    <div style="margin-bottom:12px">
+                        <span class="chip ok">Jenis: Permintaan Pemakaian Bahan Praktikum</span>
                     </div>
 
                     <label for="kode_matkul">Mata Kuliah Pengampu *</label>
@@ -139,48 +176,52 @@
                         @endif
                     </select>
 
-                    <label for="jenis_pengajuan">Jenis Pengajuan *</label>
-                    <select id="jenis_pengajuan" name="jenis_pengajuan" required>
-                        <option value="permintaan_pakai" @selected(old('jenis_pengajuan') === 'permintaan_pakai')>
-                            Permintaan Pemakaian Bahan Praktikum
-                        </option>
-                        <option value="usulan_2smt" @selected(old('jenis_pengajuan') === 'usulan_2smt')>
-                            Usulan Pengadaan 2 Semester
-                        </option>
+                    <label for="kelas">Kelas Praktikum (Data Akun Administrator) *</label>
+                    <select id="kelas" name="kelas" required {{ $kelasList->isEmpty() ? 'disabled' : '' }}>
+                        @if($kelasList->isEmpty())
+                            <option value="">-- Belum ada kelas mahasiswa terdaftar --</option>
+                        @else
+                            @foreach($kelasList as $kls)
+                                <option value="{{ $kls->kelas }}"
+                                        data-jml-mhs="{{ $kls->jumlah_mahasiswa }}"
+                                        data-prodi="{{ $kls->prodi }}"
+                                        @selected(old('kelas') === $kls->kelas)>
+                                    {{ $kls->kelas }} — {{ $kls->prodi }} ({{ $kls->jumlah_mahasiswa }} mahasiswa)
+                                </option>
+                            @endforeach
+                        @endif
                     </select>
 
-                    <div class="grid2" style="gap:10px">
+                    <div class="calc" style="margin-bottom:12px;font-size:12.5px">
                         <div>
-                            <label for="kelas">Kelas</label>
-                            <input id="kelas" name="kelas" value="{{ old('kelas') }}" maxlength="20" placeholder="mis. 2B-TM">
+                            <strong>Jumlah Mahasiswa Otomatis:</strong>
+                            <span id="autoJmlMhsText">-</span>
                         </div>
-                        <div>
-                            <label for="jml_mhs">Jumlah Mahasiswa</label>
-                            <input id="jml_mhs" name="jml_mhs" type="number" min="1" max="500" value="{{ old('jml_mhs') }}" placeholder="mis. 24">
+                        <div class="muted" style="margin-top:4px">
+                            Data jumlah mahasiswa diambil otomatis dari akun mahasiswa yang dibuat oleh <strong>Administrator</strong> (tidak perlu diinput manual).
+                        </div>
+                    </div>
+
+                    <div id="selectedSummaryBox" class="calc" style="margin-bottom:14px">
+                        <div style="font-weight:700;margin-bottom:4px">
+                            Rincian Perkalian Otomatis (<span id="selectedCount">0</span> bahan)
+                        </div>
+                        <div class="muted" style="font-size:12px;margin-bottom:6px">
+                            Rumus: <strong>Total Diminta = Kebutuhan per Mahasiswa &times; Jumlah Mahasiswa Kelas</strong> (untuk satuan <strong>lembar</strong>: <strong>(P &times; L) &times; Jumlah Mahasiswa &divide; Luas 1 Lembar</strong>, dibulatkan ke atas).
+                        </div>
+                        <div id="selectedList" class="muted" style="font-size:12.5px">
+                            Belum ada bahan dipilih. Isi kebutuhan per mahasiswa pada kartu katalog di samping.
                         </div>
                     </div>
 
                     <label for="sub_praktikum">Sub Praktikum / Jobsheet</label>
                     <input id="sub_praktikum" name="sub_praktikum" value="{{ old('sub_praktikum') }}" maxlength="100" placeholder="mis. Bubut Bertingkat">
 
-                    <div class="grid2" style="gap:10px">
-                        <div>
-                            <label for="ukuran_per_mhs">Ukuran / Mahasiswa</label>
-                            <input id="ukuran_per_mhs" name="ukuran_per_mhs" type="number" step="0.01" min="0.01" value="{{ old('ukuran_per_mhs') }}" placeholder="mis. 20">
-                        </div>
-                        <div>
-                            <label for="ukuran_pcs">Ukuran per Pcs</label>
-                            <input id="ukuran_pcs" name="ukuran_pcs" type="number" step="0.01" min="0.01" value="{{ old('ukuran_pcs') }}" placeholder="mis. 100">
-                        </div>
-                    </div>
-
-                    <div id="estimasiInfo" class="calc" style="display:none;font-size:12.5px"></div>
-
                     <label for="catatan">Catatan Tambahan untuk PLP</label>
-                    <textarea id="catatan" name="catatan" rows="3" maxlength="1000" placeholder="Keterangan kebutuhan, jadwal praktikum, atau detail tambahan...">{{ old('catatan') }}</textarea>
+                    <textarea id="catatan" name="catatan" rows="3" maxlength="1000" placeholder="Keterangan jadwal praktikum atau detail tambahan...">{{ old('catatan') }}</textarea>
 
-                    <button type="submit" class="btn" style="width:100%" {{ $dosenMatkuls->isEmpty() ? 'disabled' : '' }}>
-                        Kirim Pengajuan ke PLP
+                    <button type="submit" class="btn" style="width:100%" {{ ($dosenMatkuls->isEmpty() || $kelasList->isEmpty()) ? 'disabled' : '' }}>
+                        Kirim Permintaan Praktikum ke PLP
                     </button>
                 </aside>
             </div>
@@ -208,13 +249,13 @@
 
         <div class="box">
             <h3>Riwayat Pengajuan &amp; Keputusan PLP</h3>
-            <p class="sum">Pantau status pengajuan bahan Anda serta hasil keputusan peninjauan dari PLP.</p>
+            <p class="sum">Pantau status permintaan bahan praktikum Anda serta hasil keputusan peninjauan dari PLP.</p>
 
             @if($riwayats->isEmpty())
                 <div class="empty">
                     Anda belum pernah membuat pengajuan kebutuhan bahan.
                     <br><br>
-                    <a class="btn" href="{{ route('dosen.pengajuan', ['tab' => 'katalog']) }}">+ Buat Pengajuan Pertama</a>
+                    <a class="btn" href="{{ route('dosen.pengajuan', ['tab' => 'katalog']) }}">+ Buat Permintaan Pertama</a>
                 </div>
             @else
                 <div class="tablewrap">
@@ -223,7 +264,7 @@
                             <th>ID &amp; Tanggal</th>
                             <th>Mata Kuliah &amp; Praktikum</th>
                             <th>Jenis</th>
-                            <th>Daftar Bahan Diminta</th>
+                            <th>Daftar Bahan &amp; Perhitungan Mahasiswa</th>
                             <th>Status &amp; Keputusan PLP</th>
                         </tr>
                         @foreach($riwayats as $rw)
@@ -235,7 +276,7 @@
                                 };
                                 $jenisLabel = $rw->jenis_pengajuan === 'usulan_2smt'
                                     ? 'Usulan 2 Semester'
-                                    : 'Permintaan Pakai';
+                                    : 'Permintaan Praktikum';
                             @endphp
                             <tr>
                                 <td>
@@ -253,11 +294,7 @@
                                         </small>
                                     @endif
                                     @if($rw->jml_mhs)
-                                        <br><small class="muted">{{ $rw->jml_mhs }} mhs
-                                            @if($rw->ukuran_per_mhs)
-                                                &middot; {{ rtrim(rtrim(number_format((float) $rw->ukuran_per_mhs, 2, '.', ''), '0'), '.') }}/mhs
-                                            @endif
-                                        </small>
+                                        <br><small class="muted">Jumlah mahasiswa kelas: <strong>{{ $rw->jml_mhs }} mhs</strong></small>
                                     @endif
                                 </td>
                                 <td>
@@ -269,10 +306,21 @@
                                 <td>
                                     <ul style="margin:0;padding-left:18px;font-size:13px">
                                         @forelse($rw->barangs as $brg)
+                                            @php
+                                                $isSheetItem = strtolower(trim((string) $brg->satuan)) === 'lembar';
+                                                $perMhsItem = (!$isSheetItem && $rw->jml_mhs && $rw->jml_mhs > 0)
+                                                    ? round($brg->pivot->jumlah_diminta / $rw->jml_mhs, 2)
+                                                    : null;
+                                            @endphp
                                             <li>
                                                 <strong>{{ $brg->nama }}</strong>
                                                 ({{ $brg->kode_barang }}) &mdash;
                                                 <strong>{{ $brg->pivot->jumlah_diminta }} {{ $brg->satuan }}</strong>
+                                                @if($perMhsItem !== null)
+                                                    <br><small class="muted">
+                                                        ({{ rtrim(rtrim(number_format($perMhsItem, 2, '.', ''), '0'), '.') }} {{ $brg->satuan }}/mhs &times; {{ $rw->jml_mhs }} mhs)
+                                                    </small>
+                                                @endif
                                             </li>
                                         @empty
                                             <li class="muted">Tidak ada item</li>
@@ -280,7 +328,7 @@
                                     </ul>
                                     @if($rw->catatan)
                                         <div class="muted" style="font-size:12px;margin-top:6px">
-                                            <em>Catatan: {{ $rw->catatan }}</em>
+                                            <em>{!! nl2br(e($rw->catatan)) !!}</em>
                                         </div>
                                     @endif
                                 </td>
@@ -316,9 +364,9 @@
     @elseif($tab === 'matkul')
         <div class="grid2">
             <div class="box">
-                <h3>Status &amp; Profil Dosen</h3>
+                <h3>Informasi Dosen</h3>
                 <p class="sum">
-                    Informasi identitas dan jabatan aktif Anda di sistem. Pemetaan mata kuliah pengampu diatur oleh Administrator Jurusan.
+                    Informasi identitas dan jabatan aktif Anda di sistem. Pemetaan mata kuliah pengampu dikelola oleh Administrator Jurusan.
                 </p>
 
                 @if($dosen)
@@ -339,9 +387,9 @@
             </div>
 
             <div class="box">
-                <h3>Mata Kuliah yang Diampu ({{ $dosenMatkuls->count() }})</h3>
+                <h3>Mata Kuliah Aktif yang Diampu ({{ $dosenMatkuls->count() }})</h3>
                 <p class="sum">
-                    Daftar mata kuliah berikut ditetapkan oleh Administrator dan otomatis muncul pada form pengajuan bahan.
+                    Daftar mata kuliah aktif berikut ditetapkan oleh Administrator dan digunakan pada form permintaan bahan praktikum.
                 </p>
 
                 @if($dosenMatkuls->isEmpty())
@@ -382,13 +430,23 @@
 (function () {
     const searchInput = document.getElementById('searchBarang');
     const kategoriSelect = document.getElementById('filterKategori');
+    const kelasSelect = document.getElementById('kelas');
+    const autoJmlMhsText = document.getElementById('autoJmlMhsText');
     const cards = Array.from(document.querySelectorAll('.dsn-card'));
     const emptyBox = document.getElementById('catalogEmpty');
     const selectedCountEl = document.getElementById('selectedCount');
     const selectedListEl = document.getElementById('selectedList');
-    const jmlMhsInput = document.getElementById('jml_mhs');
-    const ukuranMhsInput = document.getElementById('ukuran_per_mhs');
-    const estimasiInfo = document.getElementById('estimasiInfo');
+
+    function getSelectedStudentCount() {
+        if (!kelasSelect || kelasSelect.disabled || !kelasSelect.selectedOptions.length) {
+            return 0;
+        }
+        return parseInt(kelasSelect.selectedOptions[0].dataset.jmlMhs || '0', 10) || 0;
+    }
+
+    function formatNumber(val) {
+        return Number.isInteger(val) ? String(val) : String(Math.round(val * 100) / 100);
+    }
 
     function filterCards() {
         const q = (searchInput?.value || '').trim().toLowerCase();
@@ -409,22 +467,87 @@
     }
 
     function updateSummary() {
+        const jmlMhs = getSelectedStudentCount();
+        const kelasName = kelasSelect?.value || '';
         const chosen = [];
 
+        if (autoJmlMhsText) {
+            autoJmlMhsText.textContent = jmlMhs > 0
+                ? jmlMhs + ' mahasiswa (Kelas ' + kelasName + ')'
+                : 'Belum ada data mahasiswa';
+        }
+
         cards.forEach((card) => {
-            const input = card.querySelector('.dsn-qty-input');
-            const qty = Math.max(0, parseInt(input?.value || '0', 10) || 0);
-            if (input && String(qty) !== input.value && document.activeElement !== input) {
-                input.value = qty;
+            const isLembar = card.dataset.isLembar === '1';
+            const calcLine = card.querySelector('.dsn-card-calc');
+
+            if (isLembar) {
+                const pInput = card.querySelector('.dsn-sheet-input[data-dim="panjang"]');
+                const lInput = card.querySelector('.dsn-sheet-input[data-dim="lebar"]');
+                const p = Math.max(0, parseFloat(pInput?.value || '0') || 0);
+                const l = Math.max(0, parseFloat(lInput?.value || '0') || 0);
+                const sheetArea = parseFloat(card.dataset.sheetArea || '0') || 0;
+                const sheetUnit = card.dataset.sheetUnit || 'mm';
+                const hasAny = p > 0 || l > 0;
+                const validBoth = p > 0 && l > 0;
+
+                card.classList.toggle('selected', validBoth);
+
+                if (validBoth && jmlMhs > 0) {
+                    const totalLuas = p * l * jmlMhs;
+                    const totalLembar = sheetArea > 0 ? Math.max(1, Math.ceil(Math.round((totalLuas / sheetArea) * 1e6) / 1e6)) : 1;
+                    const summaryText = '(' + formatNumber(p) + ' × ' + formatNumber(l) + ' ' + sheetUnit + ')/mhs × ' + jmlMhs + ' mhs = ' + totalLembar + ' ' + card.dataset.satuan;
+                    if (calcLine) calcLine.textContent = summaryText;
+                    chosen.push({
+                        kode: card.dataset.kode,
+                        nama: card.dataset.nama,
+                        detail: summaryText,
+                    });
+                } else if (hasAny) {
+                    const partialText = validBoth
+                        ? formatNumber(p) + ' × ' + formatNumber(l) + ' ' + sheetUnit + '/mhs'
+                        : 'Isi panjang dan lebar (> 0)';
+                    if (calcLine) calcLine.textContent = partialText;
+                    if (validBoth) {
+                        chosen.push({
+                            kode: card.dataset.kode,
+                            nama: card.dataset.nama,
+                            detail: partialText,
+                        });
+                    }
+                } else if (calcLine) {
+                    calcLine.textContent = '';
+                }
+                return;
             }
-            card.classList.toggle('selected', qty > 0);
-            if (qty > 0) {
+
+            const input = card.querySelector('.dsn-qty-input');
+            const perMhs = Math.max(0, parseFloat(input?.value || '0') || 0);
+            if (input && input.value === '' && document.activeElement !== input) {
+                input.value = '0';
+            }
+
+            card.classList.toggle('selected', perMhs > 0);
+
+            if (perMhs > 0 && jmlMhs > 0) {
+                const total = Math.max(1, Math.ceil(Math.round(perMhs * jmlMhs * 1e6) / 1e6));
+                const summaryText = formatNumber(perMhs) + ' ' + card.dataset.satuan + '/mhs × ' + jmlMhs + ' mhs = ' + total + ' ' + card.dataset.satuan;
+                if (calcLine) calcLine.textContent = summaryText;
                 chosen.push({
                     kode: card.dataset.kode,
                     nama: card.dataset.nama,
-                    satuan: card.dataset.satuan,
-                    qty: qty,
+                    detail: summaryText,
                 });
+            } else if (perMhs > 0) {
+                const detailText = formatNumber(perMhs) + ' ' + card.dataset.satuan + '/mhs';
+                if (calcLine) calcLine.textContent = detailText;
+                chosen.push({
+                    kode: card.dataset.kode,
+                    nama: card.dataset.nama,
+                    detail: detailText,
+                });
+            } else if (calcLine) {
+                calcLine.textContent = '';
             }
         });
 
@@ -435,7 +558,7 @@
         if (selectedListEl) {
             if (chosen.length === 0) {
                 selectedListEl.className = 'muted';
-                selectedListEl.innerHTML = 'Belum ada bahan dipilih. Tambahkan jumlah pada kartu katalog di samping.';
+                selectedListEl.textContent = 'Belum ada bahan dipilih. Isi kebutuhan per mahasiswa pada kartu katalog di samping.';
             } else {
                 selectedListEl.className = '';
                 const ul = document.createElement('ul');
@@ -447,7 +570,7 @@
                     const strong = document.createElement('strong');
                     strong.textContent = item.nama;
                     li.appendChild(strong);
-                    li.appendChild(document.createTextNode(' (' + item.kode + ') — ' + item.qty + ' ' + item.satuan));
+                    li.appendChild(document.createTextNode(' (' + item.kode + '): ' + item.detail));
                     ul.appendChild(li);
                 });
                 selectedListEl.innerHTML = '';
@@ -456,42 +579,30 @@
         }
     }
 
-    function updateEstimasi() {
-        const mhs = parseFloat(jmlMhsInput?.value || '0');
-        const perMhs = parseFloat(ukuranMhsInput?.value || '0');
-        if (!estimasiInfo) return;
-        if (mhs > 0 && perMhs > 0) {
-            const total = Math.round(mhs * perMhs * 100) / 100;
-            estimasiInfo.style.display = 'block';
-            estimasiInfo.innerHTML = '<strong>Estimasi Kebutuhan Kotor:</strong> ' + mhs + ' mhs &times; ' + perMhs + ' = <strong>' + total + '</strong>';
-        } else {
-            estimasiInfo.style.display = 'none';
-        }
-    }
-
     cards.forEach((card) => {
         const input = card.querySelector('.dsn-qty-input');
         card.querySelectorAll('.dsn-qty-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const current = Math.max(0, parseInt(input.value || '0', 10) || 0);
+                const current = Math.max(0, parseFloat(input.value || '0') || 0);
                 const next = btn.dataset.action === 'inc' ? current + 1 : Math.max(0, current - 1);
-                input.value = next;
+                input.value = formatNumber(next);
                 updateSummary();
             });
         });
         input?.addEventListener('input', updateSummary);
         input?.addEventListener('change', updateSummary);
+        card.querySelectorAll('.dsn-sheet-input').forEach((sheetInput) => {
+            sheetInput.addEventListener('input', updateSummary);
+            sheetInput.addEventListener('change', updateSummary);
+        });
     });
 
     searchInput?.addEventListener('input', filterCards);
     kategoriSelect?.addEventListener('change', filterCards);
-    jmlMhsInput?.addEventListener('input', updateEstimasi);
-    ukuranMhsInput?.addEventListener('input', updateEstimasi);
+    kelasSelect?.addEventListener('change', updateSummary);
 
     updateSummary();
-    updateEstimasi();
 })();
 </script>
 @endif
 @endpush
-

@@ -11,7 +11,7 @@
         Penambahan stok dicatat teknisi lewat pemasukan, bukan di halaman ini.
     </p>
 
-    <div class="cards">
+    <div class="cards cards-3">
         <div>
             <span>Siap Dibeli</span>
             <strong style="color: var(--warn)">{{ $statistik['siap_dibeli'] }}</strong>

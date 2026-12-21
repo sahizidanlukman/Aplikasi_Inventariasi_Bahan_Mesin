@@ -16,6 +16,12 @@ Route::middleware(['auth', 'role:plp'])
         Route::delete('/stok/{kodeBarang}', [PlpController::class, 'hapusBarang'])->name('stok.hapus');
 
         Route::get('/rak', [PlpController::class, 'lokasi'])->name('rak');
+        Route::post('/rak/area', [PlpController::class, 'tambahArea'])->name('rak.tambah_area');
+        Route::patch('/rak/area', [PlpController::class, 'perbaruiArea'])->name('rak.perbarui_area');
+        Route::post('/rak/lemari', [PlpController::class, 'tambahLemari'])->name('rak.tambah_lemari');
+        Route::patch('/rak/lemari', [PlpController::class, 'perbaruiLemari'])->name('rak.perbarui_lemari');
+        Route::post('/rak/rak', [PlpController::class, 'tambahRak'])->name('rak.tambah_rak');
+        Route::patch('/rak/status', [PlpController::class, 'perbaruiStatusRak'])->name('rak.perbarui_status');
 
         Route::get('/peringatan', [PlpController::class, 'peringatanStok'])->name('peringatan');
         Route::patch('/peringatan/{kodeBarang}/minimum', [PlpController::class, 'perbaruiMinimumStok'])
@@ -29,6 +35,7 @@ Route::middleware(['auth', 'role:plp'])
         // Tugas 3: Pengajuan Pengadaan 2 Semester ke Kalab
         Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');
         Route::post('/pengajuan', [PlpController::class, 'ajukanPengadaan'])->name('pengajuan.simpan');
+        Route::post('/pengajuan/mencukupi', [PlpController::class, 'tandaiMencukupi'])->name('pengajuan.mencukupi');
 
         // Tugas 4: Pembelian / Distribusi Pengadaan
         Route::get('/pembelian', [PlpController::class, 'pembelian'])->name('pembelian');

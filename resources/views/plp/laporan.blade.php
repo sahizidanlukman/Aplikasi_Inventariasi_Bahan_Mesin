@@ -36,6 +36,16 @@
             <label for="laporanSampai">Sampai Tanggal</label>
             <input id="laporanSampai" type="date" name="sampai" value="{{ $filter['sampai'] }}">
         </div>
+        <div>
+            <label for="laporanStatus">Status</label>
+            <select id="laporanStatus" name="status">
+                <option value="aktif" @selected($filter['status'] === 'aktif')>Menunggu &amp; Disetujui</option>
+                <option value="menunggu" @selected($filter['status'] === 'menunggu')>Menunggu</option>
+                <option value="disetujui" @selected($filter['status'] === 'disetujui')>Disetujui</option>
+                <option value="ditolak" @selected($filter['status'] === 'ditolak')>Ditolak</option>
+                <option value="semua" @selected($filter['status'] === 'semua')>Semua</option>
+            </select>
+        </div>
         <div style="flex:0 0 auto;display:flex;gap:8px;align-items:center">
             <button type="submit" class="btn">Terapkan</button>
             <a href="{{ route('plp.laporan') }}" class="reset">Reset</a>
@@ -82,10 +92,18 @@
                             <td>{{ rtrim(rtrim(number_format($baris['dibutuhkan_beli'], 2, '.', ''), '0'), '.') }}</td>
                             <td><strong>{{ $baris['rencana_beli'] }}</strong></td>
                             <td>
-                                {{ $baris['harga_satuan'] !== null ? 'Rp ' . number_format($baris['harga_satuan'], 0, ',', '.') : '-' }}
+                                @if ($baris['harga_satuan'] !== null)
+                                    Rp {{ number_format($baris['harga_satuan'], 0, ',', '.') }}
+                                @else
+                                    <span class="chip warn">harga belum diisi</span>
+                                @endif
                             </td>
                             <td>
-                                {{ $baris['total_harga'] !== null ? 'Rp ' . number_format($baris['total_harga'], 0, ',', '.') : '-' }}
+                                @if ($baris['total_harga'] !== null)
+                                    Rp {{ number_format($baris['total_harga'], 0, ',', '.') }}
+                                @else
+                                    <span class="muted">harga belum diisi</span>
+                                @endif
                             </td>
                             <td><span class="chip {{ $chip }}">{{ strtoupper($baris['status']) }}</span></td>
                         </tr>
@@ -93,12 +111,31 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th colspan="7" style="text-align:right">Total Keseluruhan</th>
+                        <th colspan="7" style="text-align:right">Subtotal Menunggu</th>
+                        <th colspan="2">Rp {{ number_format($subtotalMenunggu, 0, ',', '.') }}</th>
+                    </tr>
+                    <tr>
+                        <th colspan="7" style="text-align:right">Subtotal Disetujui</th>
+                        <th colspan="2">Rp {{ number_format($subtotalDisetujui, 0, ',', '.') }}</th>
+                    </tr>
+                    <tr>
+                        <th colspan="7" style="text-align:right">Total Keseluruhan (Menunggu + Disetujui)</th>
                         <th colspan="2">Rp {{ number_format($totalKeseluruhan, 0, ',', '.') }}</th>
                     </tr>
+                    @if ($filter['status'] === 'ditolak' || $totalDitolak > 0)
+                        <tr>
+                            <th colspan="7" style="text-align:right">Total Ditolak <small class="muted">(tidak dihitung dalam total)</small></th>
+                            <th colspan="2">Rp {{ number_format($totalDitolak, 0, ',', '.') }}</th>
+                        </tr>
+                    @endif
                 </tfoot>
             </table>
         </div>
+        @if ($jumlahTanpaHarga > 0)
+            <p class="muted" style="margin:-10px 0 18px;font-size:13px">
+                Catatan: <strong>{{ $jumlahTanpaHarga }}</strong> baris berstatus <em>harga belum diisi</em> (tidak masuk ke penjumlahan rupiah).
+            </p>
+        @endif
     @endif
 
     <h2>Bahan Mencukupi (Informasi)</h2>

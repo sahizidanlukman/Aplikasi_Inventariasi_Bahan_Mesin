@@ -200,7 +200,10 @@
                                         <br>Kajur: <strong>{{ strtoupper($r->keputusan_kajur) }}</strong>
                                     @endif
                                     @if ($r->catatan)
-                                        <br><small class="muted">{{ $r->catatan }}</small>
+                                        <details style="margin-top:4px">
+                                            <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:600">Lihat detail</summary>
+                                            <small class="muted">{{ $r->catatan }}</small>
+                                        </details>
                                     @endif
                                 </td>
                             </tr>

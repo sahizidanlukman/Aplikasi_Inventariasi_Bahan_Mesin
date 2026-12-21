@@ -16,11 +16,13 @@ class LayananCekBarangPlp
      */
     public function ambilOpnameMenunggu(): Collection
     {
-        return $this->kueriOpname()
+        $daftar = $this->kueriOpname()
             ->where('so.status', 'menunggu_cek_plp')
             ->orderBy('so.tanggal_opname')
             ->orderBy('so.id_opname')
             ->get();
+
+        return $this->lengkapiRincianOpname($daftar);
     }
 
     /**
@@ -28,12 +30,80 @@ class LayananCekBarangPlp
      */
     public function ambilRiwayatOpname(int $batas = 10): Collection
     {
-        return $this->kueriOpname()
+        $daftar = $this->kueriOpname()
             ->whereIn('so.status', ['terverifikasi', 'ditolak'])
             ->orderByDesc('so.tanggal_opname')
             ->orderByDesc('so.id_opname')
             ->limit($batas)
             ->get();
+
+        return $this->lengkapiRincianOpname($daftar);
+    }
+
+    /**
+     * @param  Collection<int, object>  $daftar
+     * @return Collection<int, object>
+     */
+    private function lengkapiRincianOpname(Collection $daftar): Collection
+    {
+        return $daftar->map(function (object $opname): object {
+            $opnameSebelumnya = DB::table('stock_opname')
+                ->where('kode_barang', $opname->kode_barang)
+                ->where('status', 'terverifikasi')
+                ->where(function (Builder $q) use ($opname): void {
+                    $q->where('tanggal_opname', '<', $opname->tanggal_opname)
+                        ->orWhere(function (Builder $q2) use ($opname): void {
+                            $q2->where('tanggal_opname', '=', $opname->tanggal_opname)
+                                ->where('id_opname', '<', $opname->id_opname);
+                        });
+                })
+                ->orderByDesc('tanggal_opname')
+                ->orderByDesc('id_opname')
+                ->first();
+
+            $tanggalBatasBawah = $opnameSebelumnya?->tanggal_opname;
+
+            $kueriMasuk = DB::table('detail_pemasukan as dm')
+                ->join('pemasukan as p', 'p.id_pemasukan', '=', 'dm.id_pemasukan')
+                ->where('dm.kode_barang', $opname->kode_barang)
+                ->where('p.tanggal_masuk', '<=', $opname->tanggal_opname);
+
+            if ($tanggalBatasBawah !== null) {
+                $kueriMasuk->where('p.tanggal_masuk', '>', $tanggalBatasBawah);
+            }
+
+            $masuk = (int) $kueriMasuk->sum('dm.jumlah_masuk');
+
+            $kueriKeluar = DB::table('detail_pengeluaran as dk')
+                ->join('pengeluaran as p', 'p.id_pengeluaran', '=', 'dk.id_pengeluaran')
+                ->where('dk.kode_barang', $opname->kode_barang)
+                ->where('p.tanggal_keluar', '<=', $opname->tanggal_opname);
+
+            if ($tanggalBatasBawah !== null) {
+                $kueriKeluar->where('p.tanggal_keluar', '>', $tanggalBatasBawah);
+            }
+
+            $keluar = (int) (clone $kueriKeluar)->sum('dk.jumlah_keluar');
+            $gagalPotong = (int) (clone $kueriKeluar)->sum('dk.gagal_potong');
+
+            $perkiraan = $opnameSebelumnya === null;
+            $stokAwal = $perkiraan
+                ? ((int) $opname->stok_sistem - $masuk + $keluar)
+                : (int) $opnameSebelumnya->stok_fisik;
+
+            $hitungan = $stokAwal + $masuk - $keluar;
+
+            $opname->stok_awal = $stokAwal;
+            $opname->stok_awal_perkiraan = $perkiraan;
+            $opname->jumlah_masuk = $masuk;
+            $opname->jumlah_keluar = $keluar;
+            $opname->gagal_potong = $gagalPotong;
+            $opname->hitungan = $hitungan;
+            $opname->hitungan_berbeda = $hitungan !== (int) $opname->stok_sistem;
+            $opname->ringkasan_hitungan = "{$stokAwal} awal + {$masuk} masuk - {$keluar} keluar = {$hitungan}";
+
+            return $opname;
+        });
     }
 
     /**

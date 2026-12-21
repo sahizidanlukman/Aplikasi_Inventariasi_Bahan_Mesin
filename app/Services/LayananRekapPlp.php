@@ -240,12 +240,28 @@ class LayananRekapPlp
      */
     public function laporanPengadaan(array $filter): array
     {
+        $statusMenunggu = ['menunggu', 'menunggu_kajur'];
+        $statusDisetujui = ['disetujui', 'dipesan', 'selesai'];
+        $statusDitolak = ['ditolak', 'ditolak_kalab'];
+
+        $filterStatus = (string) ($filter['status'] ?? 'aktif');
+
         $kueri = DB::table('pengajuan_plp as pp')
             ->where('pp.jenis_pengajuan', 'pengadaan_2smt')
             ->orderByDesc('pp.tanggal_pengajuan')
             ->orderByDesc('pp.id_pengajuan_plp');
 
         $this->terapkanTanggal($kueri, 'pp.tanggal_pengajuan', $filter);
+
+        if ($filterStatus === 'menunggu') {
+            $kueri->whereIn('pp.status', $statusMenunggu);
+        } elseif ($filterStatus === 'disetujui') {
+            $kueri->whereIn('pp.status', $statusDisetujui);
+        } elseif ($filterStatus === 'ditolak') {
+            $kueri->whereIn('pp.status', $statusDitolak);
+        } elseif ($filterStatus !== 'semua') {
+            $kueri->whereIn('pp.status', array_merge($statusMenunggu, $statusDisetujui));
+        }
 
         $pengajuans = $kueri->get();
 
@@ -266,9 +282,21 @@ class LayananRekapPlp
             ->get()
             ->groupBy('id_pengajuan_plp');
 
-        $totalKeseluruhan = 0.0;
+        $subtotalMenunggu = 0.0;
+        $subtotalDisetujui = 0.0;
+        $totalDitolak = 0.0;
+        $jumlahTanpaHarga = 0;
 
-        $daftarPengajuan = $pengajuans->map(function (object $pp) use ($detail, &$totalKeseluruhan): array {
+        $daftarPengajuan = $pengajuans->map(function (object $pp) use (
+            $detail,
+            $statusMenunggu,
+            $statusDisetujui,
+            $statusDitolak,
+            &$subtotalMenunggu,
+            &$subtotalDisetujui,
+            &$totalDitolak,
+            &$jumlahTanpaHarga
+        ): array {
             $barisDetail = $detail->get($pp->id_pengajuan_plp, collect());
             $pertama = $barisDetail->first();
             $totalPakai = (int) $barisDetail->sum('jumlah_diminta');
@@ -283,8 +311,18 @@ class LayananRekapPlp
             $hargaSatuan = $pp->harga_satuan !== null ? (float) $pp->harga_satuan : null;
             $totalHarga = $hargaSatuan !== null ? $rencanaBeli * $hargaSatuan : null;
 
+            if ($hargaSatuan === null) {
+                $jumlahTanpaHarga++;
+            }
+
             if ($totalHarga !== null) {
-                $totalKeseluruhan += $totalHarga;
+                if (in_array($pp->status, $statusMenunggu, true)) {
+                    $subtotalMenunggu += $totalHarga;
+                } elseif (in_array($pp->status, $statusDisetujui, true)) {
+                    $subtotalDisetujui += $totalHarga;
+                } elseif (in_array($pp->status, $statusDitolak, true)) {
+                    $totalDitolak += $totalHarga;
+                }
             }
 
             return [
@@ -302,6 +340,8 @@ class LayananRekapPlp
                 'status' => $pp->status,
             ];
         });
+
+        $totalKeseluruhan = $subtotalMenunggu + $subtotalDisetujui;
 
         $usulanTerbuka = DB::table('detail_pengajuan_dosen as dpd')
             ->join('pengajuan_dosen as pd', 'pd.id_pengajuan_dosen', '=', 'dpd.id_pengajuan_dosen')
@@ -347,7 +387,11 @@ class LayananRekapPlp
 
         return [
             'daftar_pengajuan' => $daftarPengajuan,
+            'subtotal_menunggu' => $subtotalMenunggu,
+            'subtotal_disetujui' => $subtotalDisetujui,
+            'total_ditolak' => $totalDitolak,
             'total_keseluruhan' => $totalKeseluruhan,
+            'jumlah_tanpa_harga' => $jumlahTanpaHarga,
             'daftar_mencukupi' => $daftarMencukupi,
         ];
     }

@@ -168,6 +168,148 @@ class PlpController extends Controller
         ]));
     }
 
+    /**
+     * Memperbarui status kapasitas rak (kosong, terisi, hampir_penuh, penuh).
+     */
+    public function tambahArea(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nama_area' => ['required', 'string', 'max:150'],
+        ]);
+
+        try {
+            $this->layananInventaris->tambahArea($data['id_area'], $data['nama_area']);
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()->route('plp.rak')->with('ok', 'Area baru berhasil ditambahkan.');
+    }
+
+    public function tambahLemari(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20', 'exists:area,id_area'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nama_lemari' => ['required', 'string', 'max:100'],
+        ]);
+
+        try {
+            $this->layananInventaris->tambahLemari($data['id_area'], $data['nomor_lemari'], $data['nama_lemari']);
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()->route('plp.rak')->with('ok', 'Lemari baru berhasil ditambahkan.');
+    }
+
+    public function tambahRak(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nomor_rak' => ['required', 'string', 'max:20'],
+            'nama_rak' => ['nullable', 'string', 'max:100'],
+            'status_kapasitas' => ['nullable', 'in:kosong,terisi,hampir_penuh,penuh'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $this->layananInventaris->tambahRak(
+                $data['id_area'],
+                $data['nomor_lemari'],
+                $data['nomor_rak'],
+                $data['nama_rak'] ?? null,
+                $data['status_kapasitas'] ?? 'kosong',
+                $data['keterangan'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()->route('plp.rak')->with('ok', 'Rak baru berhasil ditambahkan.');
+    }
+
+    public function perbaruiArea(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'id_area_baru' => ['nullable', 'string', 'max:20'],
+            'nama_area' => ['required', 'string', 'max:150'],
+        ]);
+
+        try {
+            $this->layananInventaris->perbaruiNamaArea(
+                $data['id_area'],
+                $data['nama_area'],
+                $data['id_area_baru'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', 'Data Area berhasil diperbarui.');
+    }
+
+    public function perbaruiLemari(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nomor_lemari_baru' => ['nullable', 'string', 'max:20'],
+            'nama_lemari' => ['required', 'string', 'max:100'],
+        ]);
+
+        try {
+            $this->layananInventaris->perbaruiNamaLemari(
+                $data['id_area'],
+                $data['nomor_lemari'],
+                $data['nama_lemari'],
+                $data['nomor_lemari_baru'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', 'Data Lemari berhasil diperbarui.');
+    }
+
+    public function perbaruiStatusRak(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'id_area' => ['required', 'string', 'max:20'],
+            'nomor_lemari' => ['required', 'string', 'max:20'],
+            'nomor_rak' => ['required', 'string', 'max:20'],
+            'nomor_rak_baru' => ['nullable', 'string', 'max:20'],
+            'nama_rak' => ['nullable', 'string', 'max:100'],
+            'status_kapasitas' => ['required', 'in:kosong,terisi,hampir_penuh,penuh'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $this->layananInventaris->perbaruiStatusKapasitasRak(
+                $data['id_area'],
+                $data['nomor_lemari'],
+                $data['nomor_rak'],
+                $data['status_kapasitas'],
+                $data['keterangan'] ?? null,
+                $data['nama_rak'] ?? null,
+                $data['nomor_rak_baru'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.rak')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.rak', $request->only(['area', 'lemari', 'cari', 'tab']))
+            ->with('ok', 'Data Rak berhasil diperbarui.');
+    }
+
     public function tinjau(Request $request): View
     {
         $status = (string) $request->query('status', 'menunggu');
@@ -216,31 +358,37 @@ class PlpController extends Controller
             ->with('ok', "{$jumlah} pengajuan dosen berhasil dikonfirmasi.");
     }
     
-    public function pengajuan(): View
+    public function pengajuan(Request $request): View
     {
-        $kandidat = $this->layananPengadaan->ambilKandidat();
+        $filter = [
+            'cari' => (string) $request->query('cari', ''),
+            'status_kandidat' => (string) $request->query('status_kandidat', ''),
+            'status_riwayat' => (string) $request->query('status_riwayat', ''),
+        ];
+
+        $kandidat = $this->layananPengadaan->ambilKandidat($filter);
 
         return view('plp.pengajuan', $this->gabungkanDataTampilan([
             'title' => 'Pengajuan Pengadaan 2 Semester',
             'activeKey' => 'plp_pengajuan',
+            'filter' => $filter,
             'kandidat' => $kandidat,
-            'riwayat' => $this->layananPengadaan->ambilRiwayat(),
+            'riwayat' => $this->layananPengadaan->ambilRiwayat($filter),
             'statistik' => $this->layananPengadaan->ambilStatistik($kandidat->count()),
             'toleransiAwal' => LayananPengajuanPengadaan::TOLERANSI_AWAL,
         ]));
     }
 
-    public function ajukanPengadaan(AjukanPengadaanRequest $request): RedirectResponse
+        public function ajukanPengadaan(AjukanPengadaanRequest $request): RedirectResponse
     {
         try {
             $pengajuanPlp = $this->layananPengadaan->ajukan(
                 $request->validated('kode_barang'),
-                (float) $request->validated('toleransi'),
+                (int) $request->validated('toleransi'),
                 (int) $request->validated('minimum_baru'),
                 (float) $request->validated('harga_satuan'),
                 $request->user()->plp->nip,
                 $request->validated('catatan'),
-                (string) ($request->validated('tipe_toleransi') ?? 'persen'),
             );
         } catch (DomainException $e) {
             return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
@@ -249,6 +397,25 @@ class PlpController extends Controller
         return redirect()
             ->route('plp.pengajuan')
             ->with('ok', "Pengajuan {$pengajuanPlp->id_pengajuan_plp} (pesan {$pengajuanPlp->pesan}) dikirim ke Kalab.");
+    }
+
+    public function tandaiMencukupi(AjukanPengadaanRequest $request): RedirectResponse
+    {
+        try {
+            $pengajuanPlp = $this->layananPengadaan->tandaiMencukupi(
+                $request->validated('kode_barang'),
+                (int) $request->validated('toleransi'),
+                (int) $request->validated('minimum_baru'),
+                $request->user()->plp->nip,
+                $request->validated('catatan'),
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pengajuan')
+            ->with('ok', "Bahan dinyatakan mencukupi ({$pengajuanPlp->id_pengajuan_plp}). Tidak ada pembelian dan tidak diteruskan ke Kalab.");
     }
 
     public function pembelian(): View
@@ -422,6 +589,7 @@ class PlpController extends Controller
         $filter = [
             'dari' => $request->query('dari'),
             'sampai' => $request->query('sampai'),
+            'status' => (string) $request->query('status', 'aktif'),
         ];
 
         $dataLaporan = $this->layananRekap->laporanPengadaan($filter);
@@ -431,7 +599,11 @@ class PlpController extends Controller
             'activeKey' => 'plp_laporan',
             'filter' => $filter,
             'daftarPengajuan' => $dataLaporan['daftar_pengajuan'],
+            'subtotalMenunggu' => $dataLaporan['subtotal_menunggu'],
+            'subtotalDisetujui' => $dataLaporan['subtotal_disetujui'],
+            'totalDitolak' => $dataLaporan['total_ditolak'],
             'totalKeseluruhan' => $dataLaporan['total_keseluruhan'],
+            'jumlahTanpaHarga' => $dataLaporan['jumlah_tanpa_harga'],
             'daftarMencukupi' => $dataLaporan['daftar_mencukupi'],
         ]));
     }
