@@ -47,7 +47,7 @@
                 <div class="grid2">
                     <div>
                         <label for="inputJumlah">Jumlah Kebutuhan *</label>
-                        <input id="inputJumlah" type="number" name="jumlah" step="0.01" min="0.01" required
+                        <input id="inputJumlah" type="number" name="jumlah" step="1" min="1" required
                                value="{{ old('jumlah') }}" placeholder="Contoh: 2">
                     </div>
                     <div>
