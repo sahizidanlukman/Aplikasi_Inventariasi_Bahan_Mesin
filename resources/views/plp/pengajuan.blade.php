@@ -7,10 +7,7 @@
 
 @section('content')
     <p class="sum">
-        Hitung kebutuhan pengadaan 2 semester per bahan berdasarkan usulan dosen yang sudah dikonfirmasi.
-        Rumus: <code>ceil((Total Beli &minus; Stok Efektif) + Minimum + Toleransi)</code>.
-        Toleransi adalah tambahan jumlah dalam satuan beli (batang, lembar, dst), bukan persen.
-        PLP memutuskan: <strong>Ajukan ke Kalab</strong> bila perlu dibeli, atau <strong>Mencukupi</strong> bila stok sudah cukup.
+        Hitung pengadaan 2 semester per bahan. Rumus: <code>ceil((Total Beli &minus; Stok Efektif) + Minimum + Toleransi)</code>.
     </p>
 
     <div class="cards" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr))">

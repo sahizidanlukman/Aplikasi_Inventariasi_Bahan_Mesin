@@ -24,10 +24,10 @@
     @endphp
 
     <p class="sum">
-        Rekap seluruh pengajuan dosen, pengajuan pengadaan PLP, dan pembelian. Halaman ini hanya untuk melihat data.
+        Rekap pengajuan dosen, pengadaan PLP, dan realisasi pembelian.
     </p>
 
-    <div class="cards">
+    <div class="cards cards-3">
         <div>
             <span>Pengajuan Dosen</span>
             <strong>{{ $s['dosen']['total'] }}</strong>
@@ -45,10 +45,10 @@
         </div>
     </div>
 
-    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
-        <a href="{{ route('plp.rekap', ['tab' => 'dosen']) }}" class="btn {{ $tab === 'dosen' ? '' : 'sec' }}">Pengajuan Dosen</a>
-        <a href="{{ route('plp.rekap', ['tab' => 'plp']) }}" class="btn {{ $tab === 'plp' ? '' : 'sec' }}">Pengajuan PLP</a>
-        <a href="{{ route('plp.rekap', ['tab' => 'pembelian']) }}" class="btn {{ $tab === 'pembelian' ? '' : 'sec' }}">Pembelian</a>
+    <div class="tabs" role="tablist">
+        <a href="{{ route('plp.rekap', ['tab' => 'dosen']) }}" class="{{ $tab === 'dosen' ? 'on' : '' }}">Pengajuan Dosen</a>
+        <a href="{{ route('plp.rekap', ['tab' => 'plp']) }}" class="{{ $tab === 'plp' ? 'on' : '' }}">Pengajuan PLP</a>
+        <a href="{{ route('plp.rekap', ['tab' => 'pembelian']) }}" class="{{ $tab === 'pembelian' ? 'on' : '' }}">Pembelian</a>
     </div>
 
     <form method="get" action="{{ route('plp.rekap') }}" class="filter">

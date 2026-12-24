@@ -44,7 +44,7 @@
     <div class="box" style="margin-bottom:18px">
         <h3>Ringkasan Operasional &amp; Persetujuan Lab Fabrikasi</h3>
         <p class="sum">
-            Ketua Jurusan berperan sebagai <strong>penentu akhir (decision maker)</strong> persetujuan pembelian pengadaan (Dosen &rarr; PLP &rarr; Kalab &rarr; Kajur) sekaligus memantau seluruh stok lab.
+            Penentu akhir persetujuan pembelian (Dosen &rarr; PLP &rarr; Kalab &rarr; Kajur) dan pemantau stok lab.
         </p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px">
             <span class="chip {{ $kpi['stok_habis'] > 0 ? 'bad' : 'ok' }}">Stok Habis (0): {{ $kpi['stok_habis'] }} item</span>
@@ -106,7 +106,7 @@
         {{-- KANAN: PENGAJUAN PENGADAAN PLP TERBARU --}}
         <div class="box">
             <h3>Pengajuan Pengadaan PLP Terbaru</h3>
-            <p class="sum">Pantauan usulan pengadaan 2 semester dari PLP serta status persetujuan Kalab.</p>
+            <p class="sum">Usulan pengadaan 2 semester dari PLP dan status persetujuannya.</p>
 
             @if($pengajuanTerbaru->isEmpty())
                 <div class="empty">Belum ada pengajuan pengadaan dari PLP.</div>
@@ -149,7 +149,7 @@
     {{-- STOCK OPNAME TERBARU --}}
     <div class="box" style="margin-top:18px">
         <h3>Aktivitas Stock Opname Terbaru</h3>
-        <p class="sum">Catatan pengecekan fisik bahan oleh Teknisi dan status verifikasinya oleh PLP.</p>
+        <p class="sum">Pengecekan fisik bahan oleh Teknisi dan verifikasi PLP.</p>
 
         @if($opnameTerbaru->isEmpty())
             <div class="empty">Belum ada catatan stock opname.</div>

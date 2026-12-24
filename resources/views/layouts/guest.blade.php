@@ -11,7 +11,7 @@
     @stack('styles')
 </head>
 <body class="wf-login-body">
-    <div class="wf-login-stage" style="max-width:500px">
+    <div class="wf-login-stage">
         @yield('content')
     </div>
     @stack('scripts')

@@ -43,7 +43,7 @@
     }
     .dbl-edit {
         cursor: pointer;
-        border-bottom: 1px dashed rgba(15, 92, 92, 0.35);
+        border-bottom: 1px dashed rgba(27, 59, 130, 0.35);
     }
     .dbl-edit:hover {
         background: var(--theme-soft);
@@ -66,8 +66,7 @@
 
 @section('content')
     <p class="sum">
-        Tampilan hierarki penyimpanan laboratorium dari <strong>Area &rarr; Lemari &rarr; Rak</strong> beserta rincian penempatan bahan pada
-        <code>penempatan_rak</code>, <code>penempatan_lemari</code>, dan <code>penempatan_area</code>.
+        Hierarki penyimpanan laboratorium (<strong>Area &rarr; Lemari &rarr; Rak</strong>) dan penempatan bahan.
     </p>
 
     <div class="cards">

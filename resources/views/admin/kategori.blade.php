@@ -5,9 +5,9 @@
     <div class="box" style="background:var(--theme-soft);border-color:var(--theme-border)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
             <div style="max-width:540px">
-                <h3 style="margin:0 0 4px">Import &amp; Export Kategori Barang via Excel (.xlsx)</h3>
+                <h3 style="margin:0 0 4px">Import &amp; Export Kategori Barang (.xlsx)</h3>
                 <p class="muted" style="font-size:13px;margin:0 0 12px">
-                    Unduh template Excel kategori barang, isi daftar kategori baru, lalu unggah untuk menyimpannya sekaligus.
+                    Import atau export daftar kategori barang via Excel.
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <a class="btn sec" href="{{ route('admin.kategori.template') }}">Download Template Kategori (.xlsx)</a>
@@ -31,9 +31,7 @@
         {{-- FORM TAMBAH KATEGORI BARANG --}}
         <div class="box form">
             <h3>Tambah Kategori Barang Baru</h3>
-            <p class="muted" style="font-size:12.5px;margin:0 0 12px">
-                Tambahkan kategori untuk mengelompokkan jenis bahan habis pakai agar pencarian dan pengelolaan stok laboratorium lebih rapi.
-            </p>
+            <p class="sum">Kelompokkan bahan habis pakai berdasarkan kategori.</p>
             <form method="post" action="{{ route('admin.kategori.store') }}">
                 @csrf
                 <div class="grid2">

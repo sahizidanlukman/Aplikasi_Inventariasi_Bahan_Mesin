@@ -40,8 +40,7 @@
 
 @section('content')
     <p class="sum">
-        Periksa ulang hasil kerja teknisi. Verifikasi opname menyesuaikan stok ke stok fisik, sedangkan konfirmasi
-        pemasukan dan pengeluaran hanya menandai data sudah dicek (stok sudah berubah saat teknisi mencatat).
+        Verifikasi stock opname teknisi serta konfirmasi catatan pemasukan dan pengeluaran bahan.
     </p>
 
     <div class="cards cards-3">
@@ -59,15 +58,15 @@
         </div>
     </div>
 
-    <div style="display:flex;gap:8px;margin:14px 0;flex-wrap:wrap">
-        <a href="{{ route('plp.cek_barang', ['tab' => 'opname']) }}" class="btn {{ $tab === 'opname' ? '' : 'sec' }}">
-            Stock Opname ({{ $statistik['opname'] }})
+    <div class="tabs" role="tablist">
+        <a href="{{ route('plp.cek_barang', ['tab' => 'opname']) }}" class="{{ $tab === 'opname' ? 'on' : '' }}">
+            Stock Opname <span class="badge">{{ $statistik['opname'] }}</span>
         </a>
-        <a href="{{ route('plp.cek_barang', ['tab' => 'pemasukan']) }}" class="btn {{ $tab === 'pemasukan' ? '' : 'sec' }}">
-            Pemasukan ({{ $statistik['pemasukan'] }})
+        <a href="{{ route('plp.cek_barang', ['tab' => 'pemasukan']) }}" class="{{ $tab === 'pemasukan' ? 'on' : '' }}">
+            Pemasukan <span class="badge">{{ $statistik['pemasukan'] }}</span>
         </a>
-        <a href="{{ route('plp.cek_barang', ['tab' => 'pengeluaran']) }}" class="btn {{ $tab === 'pengeluaran' ? '' : 'sec' }}">
-            Pengeluaran ({{ $statistik['pengeluaran'] }})
+        <a href="{{ route('plp.cek_barang', ['tab' => 'pengeluaran']) }}" class="{{ $tab === 'pengeluaran' ? 'on' : '' }}">
+            Pengeluaran <span class="badge">{{ $statistik['pengeluaran'] }}</span>
         </a>
     </div>
 

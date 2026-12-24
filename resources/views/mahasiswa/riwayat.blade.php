@@ -16,7 +16,7 @@
 
 @section('content')
     <p class="sum">
-        Pantau status seluruh permintaan bahan praktikum Anda. Permintaan yang masih menunggu masih dapat dibatalkan.
+        Status permintaan bahan praktikum Anda. Permintaan berstatus menunggu masih dapat dibatalkan.
     </p>
 
     <form method="get" action="{{ route('mahasiswa.riwayat') }}" class="filter">

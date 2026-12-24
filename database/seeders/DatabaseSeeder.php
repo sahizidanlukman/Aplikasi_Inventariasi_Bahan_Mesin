@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seeder data awal sesuai 30 tabel PDM SIMBA MESIN.
+     * Seeder data awal sesuai 30 tabel PDM Inventaris Lab.
      * Semua akun demo menggunakan password: "password"
      */
     public function run(): void
@@ -26,10 +26,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 2. User Utama (5 Role: admin, dosen, plp, teknisi, mahasiswa)
-        DB::table('user')->insertOrIgnore([
+        $seedUsers = [
             [
                 'id_user' => 'USR-001',
-                'username' => 'admin',
+                'username' => 'admin@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Administrator Jurusan',
                 'email' => 'admin@polban.ac.id',
@@ -37,7 +37,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-002',
-                'username' => 'dosen',
+                'username' => 'dosen@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Pak Irfan (Dosen Pengampu)',
                 'email' => 'dosen@polban.ac.id',
@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-003',
-                'username' => 'dosen.kalab',
+                'username' => 'dosen.kalab@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Dr. Budi Santoso, M.T. (Dosen - Kalab)',
                 'email' => 'dosen.kalab@polban.ac.id',
@@ -53,7 +53,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-004',
-                'username' => 'dosen.kajur',
+                'username' => 'dosen.kajur@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Ir. Hendra Wijaya, M.Eng. (Dosen - Kajur)',
                 'email' => 'dosen.kajur@polban.ac.id',
@@ -61,7 +61,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-005',
-                'username' => 'plp',
+                'username' => 'plp@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'PLP Lab Fabrikasi',
                 'email' => 'plp@polban.ac.id',
@@ -69,7 +69,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-006',
-                'username' => 'teknisi',
+                'username' => 'teknisi@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Teknisi Lab Fabrikasi',
                 'email' => 'teknisi@polban.ac.id',
@@ -77,7 +77,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-007',
-                'username' => '231211001',
+                'username' => 'mhs@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Mahasiswa Contoh 1',
                 'email' => 'mhs@polban.ac.id',
@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-008',
-                'username' => '231211002',
+                'username' => 'mahasiswa@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Mahasiswa Contoh 2',
                 'email' => 'mahasiswa@polban.ac.id',
@@ -93,13 +93,29 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'id_user' => 'USR-009',
-                'username' => 'dosen.koor',
+                'username' => 'dosen.koor@polban.ac.id',
                 'password_hash' => $passwordHash,
                 'nama' => 'Dr. Andi Pratama, M.T. (Dosen - Koordinator MK)',
                 'email' => 'dosen.koor@polban.ac.id',
                 'role' => 'dosen',
             ],
-        ]);
+        ];
+
+        DB::table('user')->insertOrIgnore($seedUsers);
+
+        foreach ($seedUsers as $seedUser) {
+            $alreadyTaken = DB::table('user')
+                ->where('username', $seedUser['username'])
+                ->where('id_user', '!=', $seedUser['id_user'])
+                ->exists();
+
+            if (! $alreadyTaken) {
+                DB::table('user')
+                    ->where('id_user', $seedUser['id_user'])
+                    ->where('email', $seedUser['email'])
+                    ->update(['username' => $seedUser['username']]);
+            }
+        }
 
         // 3. Subtype User: Dosen, Kalab, PLP, Teknisi, Mahasiswa
         DB::table('dosen')->insertOrIgnore([

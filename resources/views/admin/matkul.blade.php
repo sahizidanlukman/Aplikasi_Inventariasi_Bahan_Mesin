@@ -5,9 +5,9 @@
     <div class="box" style="background:var(--theme-soft);border-color:var(--theme-border)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
             <div style="max-width:540px">
-                <h3 style="margin:0 0 4px">Import &amp; Export Master Mata Kuliah via Excel (.xlsx)</h3>
+                <h3 style="margin:0 0 4px">Import &amp; Export Master Mata Kuliah (.xlsx)</h3>
                 <p class="muted" style="font-size:13px;margin:0 0 12px">
-                    Tambahkan banyak data mata kuliah praktikum sekaligus menggunakan file Excel, atau ekspor daftar mata kuliah yang sudah ada.
+                    Import atau export daftar mata kuliah praktikum via Excel.
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <a class="btn sec" href="{{ route('admin.matkul.template') }}">Download Template Matkul (.xlsx)</a>

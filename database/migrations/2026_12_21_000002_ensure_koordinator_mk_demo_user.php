@@ -19,6 +19,7 @@ return new class extends Migration
 
         $existingUser = DB::table('user')
             ->where('email', 'dosen.koor@polban.ac.id')
+            ->orWhere('username', 'dosen.koor@polban.ac.id')
             ->orWhere('username', 'dosen.koor')
             ->first();
 
@@ -33,7 +34,7 @@ return new class extends Migration
 
             DB::table('user')->insert([
                 'id_user' => $idUser,
-                'username' => 'dosen.koor',
+                'username' => 'dosen.koor@polban.ac.id',
                 'password_hash' => Hash::make('password'),
                 'nama' => 'Dr. Andi Pratama, M.T. (Dosen - Koordinator MK)',
                 'email' => 'dosen.koor@polban.ac.id',

@@ -26,9 +26,7 @@
 
     <div class="box">
         <h3>Daftar Dosen &amp; Pejabat Struktural Aktif</h3>
-        <p class="muted" style="font-size:13px;margin:0 0 12px">
-            Daftar seluruh dosen beserta jabatan aktifnya saat ini. Menu dan hak akses setiap dosen akan menyesuaikan secara otomatis dengan jabatan yang diemban.
-        </p>
+        <p class="sum">Daftar dosen beserta jabatan aktif saat ini.</p>
         <div class="tablewrap">
             <table>
                 <tr>

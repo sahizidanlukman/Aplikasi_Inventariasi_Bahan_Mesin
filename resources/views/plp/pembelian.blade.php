@@ -7,8 +7,7 @@
 
 @section('content')
     <p class="sum">
-        Catat pembelian dari pengajuan yang sudah disetujui final oleh Ketua Jurusan (Kajur), lalu tandai saat barang diterima.
-        Penambahan stok dicatat teknisi lewat pemasukan, bukan di halaman ini.
+        Catat pembelian dari pengajuan yang disetujui final Kajur dan tandai saat barang diterima.
     </p>
 
     <div class="cards cards-3">

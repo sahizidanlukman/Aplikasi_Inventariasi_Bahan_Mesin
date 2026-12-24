@@ -74,9 +74,7 @@
     {{-- TABEL STOK BAHAN & LOKASI PENYIMPANAN --}}
     <div class="box">
         <h3>Daftar Stok Bahan Habis Pakai &mdash; Lab Fabrikasi</h3>
-        <p class="sum">
-            Data stok ditampilkan secara <em>read-only</em> untuk pemantauan Ketua Jurusan, lengkap dengan lokasi Area, Lemari, dan Rak.
-        </p>
+        <p class="sum">Pantauan stok bahan dan lokasi rak (<em>read-only</em>).</p>
 
         @if($barangs->isEmpty())
             <div class="empty">Tidak ada data bahan yang cocok dengan filter saat ini.</div>

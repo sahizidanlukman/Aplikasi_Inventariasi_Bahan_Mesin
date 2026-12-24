@@ -5,9 +5,9 @@
     <div class="box" style="background:var(--theme-soft);border-color:var(--theme-border)">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px">
             <div style="max-width:560px">
-                <h3 style="margin:0 0 4px">Import &amp; Export Data Pengguna via Excel (.xlsx)</h3>
+                <h3 style="margin:0 0 4px">Import &amp; Export Pengguna (.xlsx)</h3>
                 <p class="muted" style="font-size:13px;margin:0 0 12px">
-                    Unduh template Excel terlebih dahulu, isi data pengguna (termasuk kolom password), lalu unggah kembali untuk menyimpan banyak akun sekaligus ke database.
+                    Unduh template Excel, isi data pengguna, lalu unggah untuk import massal.
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <a class="btn sec" href="{{ route('admin.users.template_mahasiswa') }}">Download Template Mahasiswa (.xlsx)</a>
@@ -32,8 +32,8 @@
         {{-- FORM 1: MUTASI JABATAN DOSEN --}}
         <div class="box form">
             <h3>Mutasi / Pergantian Jabatan Dosen</h3>
-            <p class="muted" style="font-size:12.5px;margin:0 0 12px">
-                Ubah jabatan dosen antara <strong>Dosen Biasa</strong>, <strong>Kepala Lab</strong>, dan <strong>Ketua Jurusan</strong>. Pejabat Kalab/Kajur sebelumnya otomatis kembali menjadi Dosen Biasa.
+            <p class="sum">
+                Ubah jabatan aktif dosen. Pejabat Kalab/Kajur sebelumnya otomatis menjadi Dosen Biasa.
             </p>
             <form method="post" action="{{ route('admin.users.mutasi') }}">
                 @csrf

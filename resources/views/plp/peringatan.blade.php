@@ -7,7 +7,7 @@
 
 @section('content')
     <p class="sum">
-        Daftar bahan laboratorium dengan jumlah stok di bawah batas minimum (<code>stok &lt; minimum</code>) beserta penyesuaian batas minimum.
+        Daftar bahan dengan stok di bawah minimum beserta penyesuaian batas minimum.
     </p>
 
     <div class="cards">

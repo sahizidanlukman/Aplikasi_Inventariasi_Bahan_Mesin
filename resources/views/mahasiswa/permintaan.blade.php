@@ -7,8 +7,7 @@
 
 @section('content')
     <p class="sum">
-        Ajukan pengambilan bahan praktikum individu sesuai mata kuliah dan jobsheet yang sedang berlangsung.
-        Permintaan akan ditinjau dan diserahkan oleh Teknisi Lab.
+        Ajukan pengambilan bahan praktikum individu sesuai mata kuliah dan jobsheet.
     </p>
 
     <div class="box" id="formPermintaan">
