@@ -81,7 +81,7 @@ class UiHelper
             ],
             'teknisi' => [
                 'role_short' => 'Teknisi Lab',
-                'modul' => in_array($activeKey, ['masuk', 'keluar', 'tinjau'], true)
+                'modul' => in_array($activeKey, ['teknisi_masuk', 'teknisi_keluar', 'teknisi_tinjau', 'masuk', 'keluar', 'tinjau'], true)
                     ? 'Logistik & Pelayanan Lab'
                     : 'Bahan Habis Pakai',
             ],
@@ -184,6 +184,21 @@ class UiHelper
             ];
         }
 
+        if ($roleKey === 'teknisi') {
+            return [
+                'LOGISTIK & PELAYANAN' => [
+                    'teknisi_dashboard' => ['label' => 'Dashboard', 'route' => 'teknisi.dashboard', 'icon' => 'dashboard'],
+                    'teknisi_masuk' => ['label' => 'Barang Masuk & Rak', 'route' => 'teknisi.masuk', 'icon' => 'package'],
+                    'teknisi_tinjau' => ['label' => 'Tinjau Permintaan Mhs', 'route' => 'teknisi.tinjau', 'icon' => 'clipboard'],
+                    'teknisi_keluar' => ['label' => 'Barang Keluar', 'route' => 'teknisi.keluar', 'icon' => 'cart'],
+                ],
+                'STOK & OPNAME' => [
+                    'teknisi_opname' => ['label' => 'Stock Opname', 'route' => 'teknisi.opname', 'icon' => 'check'],
+                    'teknisi_stok' => ['label' => 'Stok & Peringatan', 'route' => 'teknisi.stok', 'icon' => 'alert'],
+                ],
+            ];
+        }
+
         if ($roleKey === 'mahasiswa') {
             return [
                 'PRAKTIKUM' => [
@@ -265,6 +280,9 @@ class UiHelper
                 'approval_kajur' => $waitKajur,
                 'plp_pembelian' => $readyBeli,
                 'plp_cek_barang' => $waitOpname,
+                'teknisi_tinjau' => $waitMhs,
+                'teknisi_opname' => $waitOpname,
+                'teknisi_stok' => $lowCount,
                 'wait_mhs' => $waitMhs,
             ];
         } catch (\Throwable) {
