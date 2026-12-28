@@ -422,6 +422,54 @@ class LayananPengajuanPengadaan
             ->update(['id_pengajuan_plp' => $idPengajuanPlp]);
     }
 
+    /**
+     * Mengajukan pengadaan mendadak langsung dari Peringatan Stok (stok menipis) tanpa menunggu usulan 2 semester.
+     */
+    public function ajukanMendadak(
+        string $kodeBarang,
+        int $jumlahPesan,
+        float $hargaSatuan,
+        string $nipPlp,
+        ?string $catatan = null
+    ): PengajuanPlp {
+        return DB::transaction(function () use ($kodeBarang, $jumlahPesan, $hargaSatuan, $nipPlp, $catatan): PengajuanPlp {
+            $barang = Barang::where('kode_barang', $kodeBarang)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($jumlahPesan <= 0) {
+                throw new DomainException('Jumlah pesan harus lebih dari 0.');
+            }
+
+            $hariIni = now()->toDateString();
+
+            $barang->update([
+                'harga_satuan' => $hargaSatuan,
+                'harga_diperbarui' => $hariIni,
+            ]);
+
+            $ringkasan = "Pengadaan mendadak {$barang->nama} ({$barang->kode_barang}): stok {$barang->stok} {$barang->satuan}, min {$barang->minimum} -> pesan {$jumlahPesan} {$barang->satuan}";
+            $catatanFinal = $catatan ? "{$ringkasan}. {$catatan}" : $ringkasan;
+
+            return PengajuanPlp::create([
+                'id_pengajuan_plp' => $this->buatIdBaru(),
+                'nip_plp' => $nipPlp,
+                'nip_kalab' => null,
+                'tanggal_pengajuan' => $hariIni,
+                'jenis_pengajuan' => self::JENIS_PENGAJUAN_PLP,
+                'minimum_baru' => (int) $barang->minimum,
+                'stok_saat_itu' => (int) $barang->stok,
+                'pesan' => $jumlahPesan,
+                'harga_satuan' => $hargaSatuan,
+                'pesan_tambahan' => 0,
+                'status' => 'menunggu',
+                'status_persetujuan' => null,
+                'tanggal_persetujuan' => null,
+                'catatan' => $catatanFinal,
+            ]);
+        });
+    }
+
     private function kueriUsulanBelumDiajukan(): Builder
     {
         return DB::table('detail_pengajuan_dosen as dpd')

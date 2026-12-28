@@ -143,6 +143,34 @@ class PlpController extends Controller
             ->with('ok', "Batas minimum {$barang->kode_barang} ({$barang->nama}) diperbarui menjadi {$minimumBaru} {$barang->satuan}.");
     }
 
+    /**
+     * Mengajukan pengadaan mendadak untuk bahan yang stoknya menipis dari halaman Peringatan Stok.
+     */
+    public function ajukanPengadaanMendadak(Request $request, string $kodeBarang): RedirectResponse
+    {
+        $data = $request->validate([
+            'pesan' => ['required', 'integer', 'min:1'],
+            'harga_satuan' => ['required', 'numeric', 'min:0'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $pengajuan = $this->layananPengadaan->ajukanMendadak(
+                $kodeBarang,
+                (int) $data['pesan'],
+                (float) $data['harga_satuan'],
+                $request->user()->plp->nip,
+                $data['catatan'] ?? null,
+            );
+        } catch (DomainException $e) {
+            return redirect()->route('plp.peringatan')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pengajuan')
+            ->with('ok', "Pengajuan pengadaan mendadak {$pengajuan->id_pengajuan_plp} ({$pengajuan->pesan} unit) berhasil dikirim ke Kalab.");
+    }
+
     public function lokasi(Request $request): View
     {
         $filter = [

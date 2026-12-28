@@ -125,6 +125,15 @@
                                     </small>
                                 @else
                                     <span class="chip warn">Belum diajukan</span>
+                                    <details style="margin-top:6px">
+                                        <summary style="cursor:pointer;font-size:12px;color:var(--theme);font-weight:700">+ Ajukan Beli</summary>
+                                        <form method="post" action="{{ route('plp.peringatan.ajukan', $barang['kode_barang']) }}" class="inline" style="margin-top:6px">
+                                            @csrf
+                                            <input type="number" name="pesan" min="1" value="{{ max(1, $barang['kekurangan']) }}" placeholder="Jumlah ({{ $barang['satuan'] }})" style="width:85px;padding:5px 8px;font-size:12px" required>
+                                            <input type="number" name="harga_satuan" min="0" step="100" placeholder="Harga/{{ $barang['satuan'] }}" style="width:110px;padding:5px 8px;font-size:12px" required>
+                                            <button type="submit" class="btn" style="padding:5px 10px;font-size:12px">Ajukan</button>
+                                        </form>
+                                    </details>
                                 @endif
                             </td>
                             <td>

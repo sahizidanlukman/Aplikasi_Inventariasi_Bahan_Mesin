@@ -149,8 +149,14 @@
                             <input id="catatan-{{ $p->id_pengajuan_dosen }}" type="text" name="catatan" maxlength="1000"
                                    style="width:100%">
                         </div>
-                        <div style="margin-top:10px">
+                        @php
+                            $adaStokMenipis = $p->barangs->contains(fn ($b) => $b->isLowStock());
+                        @endphp
+                        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                             <button type="submit" class="btn">Konfirmasi</button>
+                            @if ($adaStokMenipis)
+                                <a href="{{ route('plp.peringatan') }}" class="btn sec">Ajukan Beli (Stok Menipis)</a>
+                            @endif
                         </div>
                     @endif
                 </form>

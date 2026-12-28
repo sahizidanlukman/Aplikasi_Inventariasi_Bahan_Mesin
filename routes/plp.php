@@ -26,6 +26,8 @@ Route::middleware(['auth', 'role:plp'])
         Route::get('/peringatan', [PlpController::class, 'peringatanStok'])->name('peringatan');
         Route::patch('/peringatan/{kodeBarang}/minimum', [PlpController::class, 'perbaruiMinimumStok'])
             ->name('peringatan.perbarui_minimum');
+        Route::post('/peringatan/{kodeBarang}/ajukan', [PlpController::class, 'ajukanPengadaanMendadak'])
+            ->name('peringatan.ajukan');
 
         // Tugas 2: Tinjau Pengajuan Dosen
         Route::get('/tinjau', [PlpController::class, 'tinjau'])->name('tinjau');
