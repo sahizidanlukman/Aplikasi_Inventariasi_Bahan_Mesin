@@ -310,6 +310,13 @@
                                 <span class="chip {{ $chipTahap }}">{{ $labelTahap }}</span>
                                 @if ($r['status'] === 'mencukupi' && $r['catatan'])
                                     <br><small class="muted">{{ $r['catatan'] }}</small>
+                                @elseif ($r['status'] === 'dibatalkan' && $r['catatan'])
+                                    @php
+                                        $alasanBatal = preg_match('/\[Dibatalkan PLP:\s*(.+?)\]/', (string) $r['catatan'], $mBatal)
+                                            ? $mBatal[1]
+                                            : $r['catatan'];
+                                    @endphp
+                                    <br><small class="muted">Alasan: {{ $alasanBatal }}</small>
                                 @endif
                             </td>
                             <td>
