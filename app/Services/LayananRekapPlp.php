@@ -20,6 +20,7 @@ class LayananRekapPlp
         'mencukupi',
         'dipesan',
         'selesai',
+        'dibatalkan',
     ];
     public const STATUS_PEMBELIAN = ['dipesan', 'selesai'];
 

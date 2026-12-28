@@ -256,7 +256,7 @@
                         @php
                             $chipTahap = match ($r['status']) {
                                 'disetujui', 'selesai', 'mencukupi' => 'ok',
-                                'ditolak', 'ditolak_kalab' => 'bad',
+                                'ditolak', 'ditolak_kalab', 'dibatalkan' => 'bad',
                                 default => 'warn',
                             };
                             $labelTahap = match ($r['status']) {
@@ -268,6 +268,7 @@
                                 'mencukupi' => 'Mencukupi',
                                 'dipesan' => 'Dipesan',
                                 'selesai' => 'Selesai',
+                                'dibatalkan' => 'Dibatalkan',
                                 default => strtoupper($r['status']),
                             };
                         @endphp
@@ -323,6 +324,18 @@
                                 {{ $r['keputusan_kajur'] ? strtoupper($r['keputusan_kajur']) : '-' }}
                                 @if ($r['catatan_kajur'])
                                     <br><small class="muted">{{ $r['catatan_kajur'] }}</small>
+                                @endif
+                                @if (in_array($r['status'], ['menunggu', 'disetujui'], true))
+                                    <details style="margin-top:6px">
+                                        <summary style="cursor:pointer;font-size:12px;color:var(--bad);font-weight:700">Batalkan</summary>
+                                        <form method="post" action="{{ route('plp.pengajuan.batal', $r['id_pengajuan_plp']) }}" class="inline" style="margin-top:6px"
+                                              onsubmit="return confirm('Batalkan pengajuan {{ $r['id_pengajuan_plp'] }}?');">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="text" name="alasan" minlength="3" maxlength="500" placeholder="Alasan (mis. salah input)" style="width:170px;padding:5px 8px;font-size:12px" required>
+                                            <button type="submit" class="btn sec" style="padding:5px 10px;font-size:12px;color:var(--bad);border-color:#FDA29B">Batalkan</button>
+                                        </form>
+                                    </details>
                                 @endif
                             </td>
                         </tr>

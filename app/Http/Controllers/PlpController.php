@@ -427,6 +427,26 @@ class PlpController extends Controller
             ->with('ok', "Pengajuan {$pengajuanPlp->id_pengajuan_plp} (pesan {$pengajuanPlp->pesan}) dikirim ke Kalab.");
     }
 
+    public function batalkanPengadaan(Request $request, string $idPengajuan): RedirectResponse
+    {
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'min:3', 'max:500'],
+        ], [
+            'alasan.required' => 'Alasan pembatalan wajib diisi (misalnya salah input).',
+            'alasan.min' => 'Alasan pembatalan minimal 3 karakter.',
+        ]);
+
+        try {
+            $this->layananPengadaan->batalkan($idPengajuan, trim($data['alasan']));
+        } catch (DomainException $e) {
+            return redirect()->route('plp.pengajuan')->with('bad', $e->getMessage());
+        }
+
+        return redirect()
+            ->route('plp.pengajuan')
+            ->with('ok', "Pengajuan {$idPengajuan} dibatalkan. Usulan dosen terkait kini terbuka kembali untuk diajukan ulang.");
+    }
+
     public function tandaiMencukupi(AjukanPengadaanRequest $request): RedirectResponse
     {
         try {

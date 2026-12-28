@@ -480,6 +480,39 @@ class LayananPengajuanPengadaan
         });
     }
 
+    public function batalkan(string $idPengajuanPlp, string $alasan): PengajuanPlp
+    {
+        return DB::transaction(function () use ($idPengajuanPlp, $alasan): PengajuanPlp {
+            $pengajuan = PengajuanPlp::where('id_pengajuan_plp', $idPengajuanPlp)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($pengajuan->status, ['menunggu', 'disetujui'], true)) {
+                throw new DomainException("Pengajuan {$idPengajuanPlp} tidak dapat dibatalkan (status saat ini: {$pengajuan->status}).");
+            }
+
+            if (DB::table('pembelian')->where('id_pengajuan_plp', $idPengajuanPlp)->exists()) {
+                throw new DomainException("Pengajuan {$idPengajuanPlp} sudah memiliki catatan pembelian sehingga tidak dapat dibatalkan.");
+            }
+
+            $catatanBaru = trim((string) ($pengajuan->catatan ?? ''));
+            $catatanBaru = $catatanBaru !== ''
+                ? "{$catatanBaru} [Dibatalkan PLP: {$alasan}]"
+                : "[Dibatalkan PLP: {$alasan}]";
+
+            $pengajuan->update([
+                'status' => 'dibatalkan',
+                'catatan' => $catatanBaru,
+            ]);
+
+            DB::table('detail_pengajuan_dosen')
+                ->where('id_pengajuan_plp', $idPengajuanPlp)
+                ->update(['id_pengajuan_plp' => null]);
+
+            return $pengajuan;
+        });
+    }
+
     private function kueriUsulanBelumDiajukan(): Builder
     {
         return DB::table('detail_pengajuan_dosen as dpd')

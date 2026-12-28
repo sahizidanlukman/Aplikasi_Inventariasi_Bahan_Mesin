@@ -38,6 +38,7 @@ Route::middleware(['auth', 'role:plp'])
         Route::get('/pengajuan', [PlpController::class, 'pengajuan'])->name('pengajuan');
         Route::post('/pengajuan', [PlpController::class, 'ajukanPengadaan'])->name('pengajuan.simpan');
         Route::post('/pengajuan/mencukupi', [PlpController::class, 'tandaiMencukupi'])->name('pengajuan.mencukupi');
+        Route::patch('/pengajuan/{idPengajuan}/batal', [PlpController::class, 'batalkanPengadaan'])->name('pengajuan.batal');
 
         // Tugas 4: Pembelian / Distribusi Pengadaan
         Route::get('/pembelian', [PlpController::class, 'pembelian'])->name('pembelian');
