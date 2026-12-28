@@ -134,7 +134,11 @@
                                         <td><strong>{{ $pd->id_pengajuan_dosen }}</strong><br><small class="muted">{{ $pd->tanggal_pengajuan }}</small></td>
                                         <td>
                                             {{ $pd->dosen?->user?->nama ?? $pd->nip_dosen }}
-                                            <br><small class="muted">{{ $pd->kode_matkul }} &mdash; {{ $pd->matkul?->nama ?? '-' }}</small>
+                                            @if($pd->jenis_pengajuan === 'penelitian')
+                                                <br><small class="muted">Penelitian Pribadi{{ $pd->sub_praktikum ? ' — ' . $pd->sub_praktikum : '' }}</small>
+                                            @else
+                                                <br><small class="muted">{{ $pd->kode_matkul ?? '-' }} &mdash; {{ $pd->matkul?->nama ?? '-' }}</small>
+                                            @endif
                                         </td>
                                         <td>
                                             {{ $pd->kelas ?? '-' }}

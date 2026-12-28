@@ -12,13 +12,14 @@ use App\Support\UiHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DosenController extends Controller
 {
     /**
-     * Halaman utama Dosen Pengampu: katalog bahan praktikum, ringkasan perkalian otomatis
-     * per mahasiswa (termasuk p x l untuk satuan lembar), informasi dosen & matkul aktif (read-only),
+     * Halaman utama Dosen Pengampu: katalog bahan untuk kebutuhan praktikum kelas
+     * maupun penelitian pribadi dosen, informasi dosen & matkul aktif (read-only),
      * serta riwayat pengajuan.
      */
     public function pengajuan(Request $request): View
@@ -54,6 +55,7 @@ class DosenController extends Controller
                 'ukuran',
                 'spesifikasi',
                 'satuan',
+                'satuan_pakai',
                 'ukuran_pcs',
                 'lab',
             ])
@@ -66,6 +68,7 @@ class DosenController extends Controller
 
                 $barang->setAttribute('is_lembar', $sheetSpec !== null);
                 $barang->setAttribute('sheet_spec', $sheetSpec);
+                $barang->setAttribute('display_unit', $barang->satuanPakai());
 
                 return $barang;
             });
@@ -86,7 +89,7 @@ class DosenController extends Controller
         ];
 
         return view('dosen.pengajuan', [
-            'title' => 'Permintaan Bahan Praktikum',
+            'title' => 'Permintaan Bahan',
             'activeKey' => 'pengajuan_dosen',
             'tab' => $tab,
             'dosen' => $dosen,
@@ -100,8 +103,9 @@ class DosenController extends Controller
     }
 
     /**
-     * Menyimpan permintaan bahan praktikum (otomatis dikalikan jumlah mahasiswa dari data akun Administrator,
-     * dengan input panjang x lebar per mahasiswa khusus bahan bersatuan lembar).
+     * Menyimpan permintaan bahan dosen:
+     * - `permintaan_pakai`: kebutuhan praktikum (dikalikan otomatis dengan jumlah mahasiswa kelas dari Administrator).
+     * - `penelitian`: kebutuhan penelitian pribadi dosen (tanpa mata kuliah/kelas dan tanpa perkalian mahasiswa).
      */
     public function storePengajuan(Request $request): RedirectResponse
     {
@@ -112,37 +116,60 @@ class DosenController extends Controller
                 ->with('bad', 'Profil dosen tidak ditemukan untuk akun ini.');
         }
 
-        $data = $request->validate([
-            'kode_matkul' => ['required', 'string', 'exists:master_matkul,kode'],
-            'kelas' => ['required', 'string', 'max:20', 'exists:mahasiswa,kelas'],
-            'sub_praktikum' => ['nullable', 'string', 'max:100'],
+        $jenis = (string) $request->input('jenis_pengajuan', 'permintaan_pakai');
+
+        $rules = [
+            'jenis_pengajuan' => ['required', Rule::in(['permintaan_pakai', 'penelitian'])],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'items' => ['nullable', 'array'],
             'items.*' => ['nullable', 'numeric', 'min:0', 'max:10000'],
             'sheet_items' => ['nullable', 'array'],
             'sheet_items.*.panjang' => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'sheet_items.*.lebar' => ['nullable', 'numeric', 'min:0', 'max:100000'],
-        ], [
+        ];
+
+        if ($jenis === 'penelitian') {
+            $rules['judul_penelitian'] = ['required', 'string', 'max:100'];
+        } else {
+            $rules['kode_matkul'] = ['required', 'string', 'exists:master_matkul,kode'];
+            $rules['kelas'] = ['required', 'string', 'max:20', 'exists:mahasiswa,kelas'];
+            $rules['sub_praktikum'] = ['nullable', 'string', 'max:100'];
+        }
+
+        $data = $request->validate($rules, [
+            'jenis_pengajuan.required' => 'Tujuan pengajuan wajib dipilih.',
+            'jenis_pengajuan.in' => 'Tujuan pengajuan tidak valid.',
             'kode_matkul.required' => 'Mata kuliah pengajuan wajib dipilih.',
             'kode_matkul.exists' => 'Mata kuliah yang dipilih tidak ditemukan.',
             'kelas.required' => 'Kelas praktikum wajib dipilih dari data akun mahasiswa.',
             'kelas.exists' => 'Kelas yang dipilih belum memiliki akun mahasiswa dari Administrator.',
+            'judul_penelitian.required' => 'Topik atau judul penelitian wajib diisi.',
         ]);
 
-        // Pastikan mata kuliah termasuk yang ditetapkan Administrator untuk dosen login
-        $isAssignedMatkul = $dosen->matkuls()->where('master_matkul.kode', $data['kode_matkul'])->exists();
-        if (! $isAssignedMatkul) {
-            return back()
-                ->withInput()
-                ->with('bad', 'Mata kuliah tersebut belum ditetapkan pada akun Anda. Hubungi Administrator untuk pemetaan mata kuliah pengampu.');
-        }
+        $isPenelitian = $data['jenis_pengajuan'] === 'penelitian';
+        $matkul = null;
+        $jumlahMahasiswa = null;
+        $pengali = 1;
 
-        // Jumlah mahasiswa dihitung otomatis dari tabel `mahasiswa` yang dikelola Administrator
-        $jumlahMahasiswa = Mahasiswa::where('kelas', $data['kelas'])->count();
-        if ($jumlahMahasiswa <= 0) {
-            return back()
-                ->withInput()
-                ->with('bad', "Belum ada akun mahasiswa terdaftar pada kelas {$data['kelas']}. Hubungi Administrator.");
+        if (! $isPenelitian) {
+            // Pastikan mata kuliah termasuk yang ditetapkan Administrator untuk dosen login
+            $isAssignedMatkul = $dosen->matkuls()->where('master_matkul.kode', $data['kode_matkul'])->exists();
+            if (! $isAssignedMatkul) {
+                return back()
+                    ->withInput()
+                    ->with('bad', 'Mata kuliah tersebut belum ditetapkan pada akun Anda. Hubungi Administrator untuk pemetaan mata kuliah pengampu.');
+            }
+
+            // Jumlah mahasiswa dihitung otomatis dari tabel `mahasiswa` yang dikelola Administrator
+            $jumlahMahasiswa = Mahasiswa::where('kelas', $data['kelas'])->count();
+            if ($jumlahMahasiswa <= 0) {
+                return back()
+                    ->withInput()
+                    ->with('bad', "Belum ada akun mahasiswa terdaftar pada kelas {$data['kelas']}. Hubungi Administrator.");
+            }
+
+            $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
+            $pengali = $jumlahMahasiswa;
         }
 
         // Kumpulkan item non-lembar
@@ -150,7 +177,7 @@ class DosenController extends Controller
             ->map(fn ($qty) => (float) $qty)
             ->filter(fn (float $qty) => $qty > 0);
 
-        // Kumpulkan & validasi item bersatuan lembar (panjang x lebar per mahasiswa)
+        // Kumpulkan & validasi item bersatuan lembar (panjang x lebar)
         $sheetInputs = collect($data['sheet_items'] ?? []);
         $sheetItems = collect();
 
@@ -177,7 +204,7 @@ class DosenController extends Controller
             if ($panjang <= 0 || $lebar <= 0) {
                 return back()
                     ->withInput()
-                    ->with('bad', "Untuk bahan satuan lembar ({$barang->nama}), panjang dan lebar per mahasiswa wajib sama-sama diisi lebih dari 0.");
+                    ->with('bad', "Untuk bahan satuan lembar ({$barang->nama}), panjang dan lebar wajib sama-sama diisi lebih dari 0.");
             }
 
             $sheetItems->put($kodeBarang, [
@@ -190,7 +217,9 @@ class DosenController extends Controller
         if ($regularItems->isEmpty() && $sheetItems->isEmpty()) {
             return back()
                 ->withInput()
-                ->with('bad', 'Masukkan kebutuhan per mahasiswa pada minimal satu bahan di katalog.');
+                ->with('bad', $isPenelitian
+                    ? 'Masukkan jumlah kebutuhan minimal pada satu bahan di katalog.'
+                    : 'Masukkan kebutuhan per mahasiswa pada minimal satu bahan di katalog.');
         }
 
         if ($regularItems->keys()->diff($barangMap->keys())->isNotEmpty()) {
@@ -199,15 +228,23 @@ class DosenController extends Controller
                 ->with('bad', 'Terdapat kode barang yang tidak valid pada pengajuan.');
         }
 
-        $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
-
-        $pengajuanId = DB::transaction(function () use ($dosen, $matkul, $data, $regularItems, $sheetItems, $barangMap, $jumlahMahasiswa) {
+        $pengajuanId = DB::transaction(function () use (
+            $dosen,
+            $matkul,
+            $data,
+            $isPenelitian,
+            $jumlahMahasiswa,
+            $pengali,
+            $regularItems,
+            $sheetItems,
+            $barangMap
+        ) {
             $id = $this->generateNextPengajuanId();
             $attachData = [];
             $sheetNotes = [];
 
-            foreach ($regularItems as $kodeBarang => $perMhs) {
-                $totalDiminta = (int) ceil(round($perMhs * $jumlahMahasiswa, 6));
+            foreach ($regularItems as $kodeBarang => $qtyInput) {
+                $totalDiminta = (int) ceil(round($qtyInput * $pengali, 6));
                 $attachData[$kodeBarang] = ['jumlah_diminta' => max(1, $totalDiminta)];
             }
 
@@ -218,8 +255,7 @@ class DosenController extends Controller
                 $spec = $sheetData['spec'];
                 $unit = $spec['unit'];
 
-                $luasPerMhs = $panjang * $lebar;
-                $totalLuas = $luasPerMhs * $jumlahMahasiswa;
+                $totalLuas = ($panjang * $lebar) * $pengali;
                 $luasLembar = $spec['area'];
 
                 $totalLembar = $luasLembar > 0
@@ -230,7 +266,9 @@ class DosenController extends Controller
 
                 $pFmt = $this->formatNumber($panjang);
                 $lFmt = $this->formatNumber($lebar);
-                $sheetNotes[] = "{$barang->nama} ({$kodeBarang}): {$pFmt} × {$lFmt} {$unit}/mhs × {$jumlahMahasiswa} mhs = {$totalLembar} {$barang->satuan}";
+                $sheetNotes[] = $isPenelitian
+                    ? "{$barang->nama} ({$kodeBarang}): {$pFmt} × {$lFmt} {$unit} (penelitian) = {$totalLembar} {$barang->satuan}"
+                    : "{$barang->nama} ({$kodeBarang}): {$pFmt} × {$lFmt} {$unit}/mhs × {$pengali} mhs = {$totalLembar} {$barang->satuan}";
             }
 
             $catatanFinal = filled($data['catatan'] ?? null) ? trim($data['catatan']) : '';
@@ -246,20 +284,24 @@ class DosenController extends Controller
                 ? $regularItems->keys()->first()
                 : ($sheetItems->count() === 1 && $regularItems->isEmpty() ? $sheetItems->keys()->first() : null);
 
+            $subOrTopik = $isPenelitian
+                ? trim((string) $data['judul_penelitian'])
+                : (filled($data['sub_praktikum'] ?? null) ? trim((string) $data['sub_praktikum']) : null);
+
             $pengajuan = PengajuanDosen::create([
                 'id_pengajuan_dosen' => $id,
                 'nip_dosen' => $dosen->nip,
-                'kode_matkul' => $matkul->kode,
+                'kode_matkul' => $matkul?->kode,
                 'nip_plp' => null,
                 'id_pengajuan_plp' => null,
                 'tanggal_pengajuan' => now()->toDateString(),
-                'jenis_pengajuan' => 'permintaan_pakai',
-                'kelas' => $data['kelas'],
-                'sub_praktikum' => filled($data['sub_praktikum'] ?? null) ? trim($data['sub_praktikum']) : null,
-                'lab' => $matkul->lab ?: ($dosen->lab ?: UiHelper::DEFAULT_LAB),
+                'jenis_pengajuan' => $data['jenis_pengajuan'],
+                'kelas' => $isPenelitian ? null : $data['kelas'],
+                'sub_praktikum' => $subOrTopik,
+                'lab' => $matkul?->lab ?: ($dosen->lab ?: UiHelper::DEFAULT_LAB),
                 'ukuran_pcs' => $firstKode ? $barangMap->get($firstKode)?->ukuran_pcs : null,
-                'ukuran_per_mhs' => $onlyOneRegular ? (float) $regularItems->first() : null,
-                'jml_mhs' => $jumlahMahasiswa,
+                'ukuran_per_mhs' => (! $isPenelitian && $onlyOneRegular) ? (float) $regularItems->first() : null,
+                'jml_mhs' => $isPenelitian ? null : $jumlahMahasiswa,
                 'status' => 'menunggu',
                 'keputusan' => null,
                 'alasan_ditolak' => null,
@@ -272,9 +314,13 @@ class DosenController extends Controller
             return $id;
         });
 
+        $successMessage = $isPenelitian
+            ? "Permintaan bahan penelitian pribadi ({$pengajuanId}) berhasil dikirim ke PLP."
+            : "Permintaan bahan praktikum ({$pengajuanId}) untuk kelas {$data['kelas']} ({$jumlahMahasiswa} mahasiswa) berhasil dikirim ke PLP.";
+
         return redirect()
             ->route('dosen.pengajuan', ['tab' => 'riwayat'])
-            ->with('ok', "Permintaan bahan praktikum ({$pengajuanId}) untuk kelas {$data['kelas']} ({$jumlahMahasiswa} mahasiswa) berhasil dikirim ke PLP.");
+            ->with('ok', $successMessage);
     }
 
     private function resolveDosen(string $idUser): ?Dosen

@@ -101,18 +101,32 @@
                                     <br><small class="muted">NIP: {{ $pd->nip_dosen }}</small>
                                 </td>
                                 <td>
-                                    <strong>{{ $pd->kode_matkul }}</strong> &mdash; {{ $pd->matkul?->nama ?? '-' }}
-                                    <br><small class="muted">
-                                        {{ $pd->kelas ? 'Kelas ' . $pd->kelas : '-' }}
-                                        {{ $pd->sub_praktikum ? ' · ' . $pd->sub_praktikum : '' }}
-                                    </small>
-                                    @if($pd->jml_mhs)
-                                        <br><small class="muted">Jumlah mahasiswa: <strong>{{ $pd->jml_mhs }} mhs</strong></small>
+                                    @if($pd->jenis_pengajuan === 'penelitian')
+                                        <strong>Penelitian Pribadi Dosen</strong>
+                                        @if($pd->sub_praktikum)
+                                            <br><small class="muted">Topik: {{ $pd->sub_praktikum }}</small>
+                                        @endif
+                                    @else
+                                        <strong>{{ $pd->kode_matkul ?? '-' }}</strong> &mdash; {{ $pd->matkul?->nama ?? '-' }}
+                                        <br><small class="muted">
+                                            {{ $pd->kelas ? 'Kelas ' . $pd->kelas : '-' }}
+                                            {{ $pd->sub_praktikum ? ' · ' . $pd->sub_praktikum : '' }}
+                                        </small>
+                                        @if($pd->jml_mhs)
+                                            <br><small class="muted">Jumlah mahasiswa: <strong>{{ $pd->jml_mhs }} mhs</strong></small>
+                                        @endif
                                     @endif
                                 </td>
                                 <td>
+                                    @php
+                                        $jenisLabelMon = match ($pd->jenis_pengajuan) {
+                                            'penelitian' => 'Penelitian Pribadi',
+                                            'usulan_2smt' => 'Usulan 2 Smt',
+                                            default => 'Permintaan Praktikum',
+                                        };
+                                    @endphp
                                     <span class="chip {{ $pd->jenis_pengajuan === 'usulan_2smt' ? 'warn' : 'ok' }}">
-                                        {{ $pd->jenis_pengajuan === 'usulan_2smt' ? 'Usulan 2 Smt' : 'Permintaan Praktikum' }}
+                                        {{ $jenisLabelMon }}
                                     </span>
                                     @if($pd->id_pengajuan_plp)
                                         <br><small class="muted">PLP: {{ $pd->id_pengajuan_plp }}</small>
@@ -122,14 +136,15 @@
                                     <ul style="margin:0;padding-left:18px;font-size:12.5px">
                                         @foreach($pd->barangs as $brg)
                                             @php
-                                                $perMhsItem = ($pd->jml_mhs && $pd->jml_mhs > 0)
+                                                $unitTampil = $brg->satuanPakai();
+                                                $perMhsItem = ($pd->jenis_pengajuan !== 'penelitian' && $pd->jml_mhs && $pd->jml_mhs > 0)
                                                     ? round($brg->pivot->jumlah_diminta / $pd->jml_mhs, 2)
                                                     : null;
                                             @endphp
                                             <li>
-                                                {{ $brg->nama }} &mdash; <strong>{{ $brg->pivot->jumlah_diminta }} {{ $brg->satuan }}</strong>
+                                                {{ $brg->nama }} &mdash; <strong>{{ $brg->pivot->jumlah_diminta }} {{ $unitTampil }}</strong>
                                                 @if($perMhsItem !== null)
-                                                    <br><small class="muted">({{ rtrim(rtrim(number_format($perMhsItem, 2, '.', ''), '0'), '.') }} {{ $brg->satuan }}/mhs &times; {{ $pd->jml_mhs }} mhs)</small>
+                                                    <br><small class="muted">({{ rtrim(rtrim(number_format($perMhsItem, 2, '.', ''), '0'), '.') }} {{ $unitTampil }}/mhs &times; {{ $pd->jml_mhs }} mhs)</small>
                                                 @endif
                                             </li>
                                         @endforeach
