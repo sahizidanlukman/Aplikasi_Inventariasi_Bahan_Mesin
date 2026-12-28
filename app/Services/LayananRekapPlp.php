@@ -299,6 +299,12 @@ class LayananRekapPlp
         ): array {
             $barisDetail = $detail->get($pp->id_pengajuan_plp, collect());
             $pertama = $barisDetail->first();
+            if (! $pertama && preg_match('/\(([A-Z0-9\-]+)\)/', (string) ($pp->catatan ?? ''), $m)) {
+                $pertama = DB::table('barang')
+                    ->where('kode_barang', $m[1])
+                    ->select(['kode_barang', 'nama', 'satuan', 'satuan_pakai', 'ukuran_pcs', 'stok', 'minimum'])
+                    ->first();
+            }
             $totalPakai = (int) $barisDetail->sum('jumlah_diminta');
             $faktor = ($pertama && ! empty($pertama->satuan_pakai) && $pertama->satuan_pakai !== $pertama->satuan && (float) ($pertama->ukuran_pcs ?? 0) > 0)
                 ? (float) $pertama->ukuran_pcs

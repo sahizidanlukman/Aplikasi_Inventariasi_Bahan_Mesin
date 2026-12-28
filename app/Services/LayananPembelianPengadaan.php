@@ -182,7 +182,7 @@ class LayananPembelianPengadaan
      */
     private function kumpulkanBarang(PengajuanPlp $pengajuan): Collection
     {
-        return DB::table('detail_pengajuan_dosen as dpd')
+        $hasil = DB::table('detail_pengajuan_dosen as dpd')
             ->join('barang as b', 'b.kode_barang', '=', 'dpd.kode_barang')
             ->where('dpd.id_pengajuan_plp', $pengajuan->id_pengajuan_plp)
             ->select([
@@ -202,6 +202,21 @@ class LayananPembelianPengadaan
                 'total_diminta' => (int) $kelompok->sum('jumlah_diminta'),
             ])
             ->values();
+
+        if ($hasil->isEmpty() && preg_match('/\(([A-Z0-9\-]+)\)/', (string) ($pengajuan->catatan ?? ''), $m)) {
+            $b = DB::table('barang')->where('kode_barang', $m[1])->first();
+            if ($b) {
+                return collect([[
+                    'kode_barang' => $b->kode_barang,
+                    'nama' => $b->nama,
+                    'ukuran' => $b->ukuran,
+                    'satuan' => $b->satuan,
+                    'total_diminta' => (int) ($pengajuan->pesan ?? 0) + (int) ($pengajuan->pesan_tambahan ?? 0),
+                ]]);
+            }
+        }
+
+        return $hasil;
     }
 
     /**

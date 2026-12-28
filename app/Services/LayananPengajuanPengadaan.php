@@ -182,6 +182,16 @@ class LayananPengajuanPengadaan
         return $daftarPengajuan->map(function (PengajuanPlp $pp) use ($detailTertaut): array {
             $detail = $detailTertaut->get($pp->id_pengajuan_plp, collect());
             $pertama = $detail->first();
+            if (! $pertama && preg_match('/\(([A-Z0-9\-]+)\)/', (string) ($pp->catatan ?? ''), $m)) {
+                $b = DB::table('barang')->where('kode_barang', $m[1])->first();
+                if ($b) {
+                    $pertama = (object) [
+                        'kode_barang' => $b->kode_barang,
+                        'nama_barang' => $b->nama,
+                        'satuan' => $b->satuan,
+                    ];
+                }
+            }
             $pesan = (int) ($pp->pesan ?? 0);
             $tambahan = (int) ($pp->pesan_tambahan ?? 0);
             $hargaSatuan = $pp->harga_satuan !== null ? (float) $pp->harga_satuan : null;
