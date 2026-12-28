@@ -112,7 +112,19 @@
                                         <strong>{{ $barang->nama }}</strong><br>
                                         <small class="muted">{{ $barang->kode_barang }} &middot; {{ $barang->ukuran }}</small>
                                     </td>
-                                    <td>{{ $barang->pivot->jumlah_diminta }} {{ $barang->satuanPakai() }}</td>
+                                    <td>
+                                        <strong>{{ $barang->pivot->jumlah_diminta }} {{ $barang->satuanPakai() }}</strong>
+                                        @if ($p->jml_mhs)
+                                            <br>
+                                            <small class="muted">
+                                                @if ($p->ukuran_per_mhs !== null)
+                                                    ({{ $p->jml_mhs }} mhs &times; {{ rtrim(rtrim((string) $p->ukuran_per_mhs, '0'), '.') }} {{ $barang->satuanPakai() }}/mhs)
+                                                @else
+                                                    (untuk {{ $p->jml_mhs }} mhs)
+                                                @endif
+                                            </small>
+                                        @endif
+                                    </td>
                                     <td>
                                         <span style="color: {{ $barang->isLowStock() ? 'var(--bad)' : 'inherit' }}">
                                             {{ $barang->stok }}
