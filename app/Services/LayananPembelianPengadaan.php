@@ -160,6 +160,16 @@ class LayananPembelianPengadaan
                 ->where('id_pembelian', $idPembelian)
                 ->update(['tanggal_diterima' => $tanggalDiterima]);
 
+            $detailPembelian = DB::table('detail_pembelian')
+                ->where('id_pembelian', $idPembelian)
+                ->get();
+
+            foreach ($detailPembelian as $item) {
+                DB::table('barang')
+                    ->where('kode_barang', $item->kode_barang)
+                    ->increment('stok', (int) $item->jumlah_dibeli);
+            }
+
             PengajuanPlp::where('id_pengajuan_plp', $pembelian->id_pengajuan_plp)
                 ->update(['status' => 'selesai']);
         });
