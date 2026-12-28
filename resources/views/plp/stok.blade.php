@@ -131,7 +131,7 @@
                 </div>
             </div>
 
-            <div class="grid3">
+            <div class="grid2">
                 <div>
                     <label for="tambahUkuran">Ukuran *</label>
                     <input id="tambahUkuran" type="text" name="ukuran" maxlength="100" required
@@ -143,12 +143,6 @@
                     <input id="tambahSatuan" type="text" name="satuan" maxlength="30" required
                            value="{{ old('_mode') === 'tambah' ? old('satuan') : '' }}"
                            placeholder="Contoh: cm / lembar / batang / pcs">
-                </div>
-                <div>
-                    <label for="tambahUkuranPcs">Isi per Pcs (opsional)</label>
-                    <input id="tambahUkuranPcs" type="number" step="0.01" min="0" name="ukuran_pcs"
-                           value="{{ old('_mode') === 'tambah' ? old('ukuran_pcs') : '' }}"
-                           placeholder="Contoh: 100">
                 </div>
             </div>
 
@@ -225,9 +219,6 @@
                             </td>
                             <td>
                                 <strong>{{ $barang['stok'] }}</strong> {{ $barang['satuan'] }}
-                                @if ($barang['ukuran_pcs'] !== null)
-                                    <br><small class="muted">1 pcs = {{ rtrim(rtrim((string) $barang['ukuran_pcs'], '0'), '.') }} {{ $barang['satuan'] }}</small>
-                                @endif
                             </td>
                             <td>{{ $barang['minimum'] }} {{ $barang['satuan'] }}</td>
                             <td>
@@ -331,12 +322,7 @@
                     </div>
                 </div>
 
-                <div class="grid3">
-                    <div>
-                        <label for="ubahUkuranPcs">Isi / Pcs</label>
-                        <input id="ubahUkuranPcs" type="number" step="0.01" min="0" name="ukuran_pcs"
-                               value="{{ old('_mode') === 'ubah' ? old('ukuran_pcs') : '' }}">
-                    </div>
+                <div class="grid2">
                     <div>
                         <label for="ubahStok">Stok *</label>
                         <input id="ubahStok" type="number" min="0" name="stok" required
@@ -383,7 +369,6 @@
         document.getElementById('ubahUkuran').value = tombol.dataset.ukuran;
         document.getElementById('ubahSpesifikasi').value = tombol.dataset.spesifikasi || '';
         document.getElementById('ubahSatuan').value = tombol.dataset.satuan;
-        document.getElementById('ubahUkuranPcs').value = tombol.dataset.ukuranPcs || '';
         document.getElementById('ubahStok').value = tombol.dataset.stok;
         document.getElementById('ubahMinimum').value = tombol.dataset.minimum;
         document.getElementById('ubahLab').value = tombol.dataset.lab;

@@ -264,7 +264,7 @@ class LayananInventarisPlp
                 ? trim((string) $dataTervalidasi['spesifikasi'])
                 : null,
             'satuan' => trim((string) $dataTervalidasi['satuan']),
-            'ukuran_pcs' => $dataTervalidasi['ukuran_pcs'] ?? null,
+            'ukuran_pcs' => array_key_exists('ukuran_pcs', $dataTervalidasi) ? $dataTervalidasi['ukuran_pcs'] : $barang->ukuran_pcs,
             'minimum' => (int) $dataTervalidasi['minimum'],
             'stok' => (int) $dataTervalidasi['stok'],
             'lab' => trim((string) ($dataTervalidasi['lab'] ?? UiHelper::DEFAULT_LAB)),
