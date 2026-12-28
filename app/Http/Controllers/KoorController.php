@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Dosen;
 use App\Models\KategoriBarang;
+use App\Models\Mahasiswa;
 use App\Models\MasterMatkul;
 use App\Models\PengajuanDosen;
 use App\Models\PengajuanPlp;
@@ -146,7 +147,32 @@ class KoorController extends Controller
 
         $selectedMk = (string) $request->query('matkul', '');
         $kategoris = KategoriBarang::orderBy('kode_kategori')->get();
-        $barangs = Barang::with('kategori')->orderBy('nama')->get();
+        $barangs = Barang::with('kategori')
+            ->orderBy('nama')
+            ->get()
+            ->map(function (Barang $barang) {
+                $sheetSpec = $this->isSheetUnit($barang->satuan)
+                    ? $this->parseSheetSpec($barang->ukuran)
+                    : null;
+
+                $barang->setAttribute('is_lembar', $sheetSpec !== null);
+                $barang->setAttribute('sheet_spec', $sheetSpec);
+
+                return $barang;
+            });
+
+        $kelasList = Mahasiswa::select(
+            'kelas',
+            DB::raw('COUNT(*) as jumlah_mahasiswa'),
+            DB::raw('MIN(prodi) as prodi')
+        )
+            ->whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->groupBy('kelas')
+            ->orderBy('kelas')
+            ->get();
+
+        $totalMahasiswa = (int) $kelasList->sum('jumlah_mahasiswa');
 
         $kodeMatkuls = $matkuls->pluck('kode')->all();
         $riwayats = ! empty($kodeMatkuls)
@@ -168,6 +194,8 @@ class KoorController extends Controller
             'matkuls' => $matkuls,
             'kategoris' => $kategoris,
             'barangs' => $barangs,
+            'kelasList' => $kelasList,
+            'totalMahasiswa' => $totalMahasiswa,
             'riwayats' => $riwayats,
             'plpByDetail' => $plpByDetail,
         ]);
@@ -190,14 +218,15 @@ class KoorController extends Controller
             'kelas' => ['nullable', 'string', 'max:20'],
             'sub_praktikum' => ['nullable', 'string', 'max:100'],
             'jml_mhs' => ['nullable', 'integer', 'min:1', 'max:500'],
-            'ukuran_per_mhs' => ['nullable', 'numeric', 'min:0.01', 'max:999999'],
-            'ukuran_pcs' => ['nullable', 'numeric', 'min:0.01', 'max:999999'],
             'catatan' => ['nullable', 'string', 'max:1000'],
-            'items' => ['required', 'array'],
-            'items.*' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'items' => ['nullable', 'array'],
+            'items.*' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'sheet_items' => ['nullable', 'array'],
+            'sheet_items.*.panjang' => ['nullable', 'numeric', 'min:0', 'max:100000'],
+            'sheet_items.*.lebar' => ['nullable', 'numeric', 'min:0', 'max:100000'],
         ], [
             'kode_matkul.required' => 'Mata kuliah wajib dipilih.',
-            'items.required' => 'Pilih minimal satu bahan praktikum sesuai RPS.',
+            'jml_mhs.min' => 'Jumlah mahasiswa minimal 1.',
         ]);
 
         $isAssigned = MasterMatkul::where('kode', $data['kode_matkul'])
@@ -209,31 +238,124 @@ class KoorController extends Controller
                 ->with('bad', 'Anda bukan Koordinator MK untuk mata kuliah tersebut.');
         }
 
-        $selectedItems = collect($data['items'])
-            ->map(fn ($qty) => (int) $qty)
-            ->filter(fn ($qty) => $qty > 0);
+        $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
 
-        if ($selectedItems->isEmpty()) {
-            return back()
-                ->withInput()
-                ->with('bad', 'Masukkan jumlah kebutuhan minimal 1 pada salah satu bahan.');
+        $kelasDipilih = filled($data['kelas'] ?? null) ? trim($data['kelas']) : 'Semua Kelas';
+        $jumlahMahasiswa = isset($data['jml_mhs']) && $data['jml_mhs'] !== '' ? (int) $data['jml_mhs'] : 0;
+
+        if ($jumlahMahasiswa <= 0) {
+            if ($kelasDipilih === 'Semua Kelas') {
+                $countProdi = Mahasiswa::where('prodi', $matkul->prodi)->count();
+                $jumlahMahasiswa = $countProdi > 0 ? $countProdi : Mahasiswa::count();
+            } else {
+                $jumlahMahasiswa = Mahasiswa::where('kelas', $kelasDipilih)->count();
+            }
         }
 
-        $validCount = Barang::whereIn('kode_barang', $selectedItems->keys()->all())->count();
-        if ($validCount !== $selectedItems->count()) {
+        if ($jumlahMahasiswa <= 0) {
+            return back()
+                ->withInput()
+                ->with('bad', 'Jumlah mahasiswa belum tersedia. Isi jumlah mahasiswa atau tambahkan akun mahasiswa lewat Administrator.');
+        }
+
+        // Kumpulkan item non-lembar (kebutuhan per mahasiswa)
+        $regularItems = collect($data['items'] ?? [])
+            ->map(fn ($qty) => (float) $qty)
+            ->filter(fn (float $qty) => $qty > 0);
+
+        // Kumpulkan item bersatuan lembar (panjang x lebar per mahasiswa)
+        $sheetInputs = collect($data['sheet_items'] ?? []);
+        $sheetItems = collect();
+
+        $allRequestedCodes = $regularItems->keys()->merge($sheetInputs->keys())->unique()->values();
+        $barangMap = Barang::whereIn('kode_barang', $allRequestedCodes->all())
+            ->get()
+            ->keyBy('kode_barang');
+
+        foreach ($sheetInputs as $kodeBarang => $dim) {
+            $panjang = (float) ($dim['panjang'] ?? 0);
+            $lebar = (float) ($dim['lebar'] ?? 0);
+
+            if ($panjang <= 0 && $lebar <= 0) {
+                continue;
+            }
+
+            $barang = $barangMap->get($kodeBarang);
+            if (! $barang || ! $this->isSheetUnit($barang->satuan)) {
+                return back()
+                    ->withInput()
+                    ->with('bad', "Barang {$kodeBarang} tidak valid untuk input panjang x lebar.");
+            }
+
+            if ($panjang <= 0 || $lebar <= 0) {
+                return back()
+                    ->withInput()
+                    ->with('bad', "Untuk bahan satuan lembar ({$barang->nama}), panjang dan lebar per mahasiswa wajib sama-sama diisi lebih dari 0.");
+            }
+
+            $sheetItems->put($kodeBarang, [
+                'panjang' => $panjang,
+                'lebar' => $lebar,
+                'spec' => $this->parseSheetSpec($barang->ukuran),
+            ]);
+        }
+
+        if ($regularItems->isEmpty() && $sheetItems->isEmpty()) {
+            return back()
+                ->withInput()
+                ->with('bad', 'Masukkan kebutuhan per mahasiswa pada minimal satu bahan di katalog.');
+        }
+
+        if ($regularItems->keys()->diff($barangMap->keys())->isNotEmpty()) {
             return back()
                 ->withInput()
                 ->with('bad', 'Terdapat kode barang yang tidak valid.');
         }
 
-        $matkul = MasterMatkul::findOrFail($data['kode_matkul']);
-
-        $pengajuanId = DB::transaction(function () use ($dosen, $matkul, $data, $selectedItems): string {
+        $pengajuanId = DB::transaction(function () use ($dosen, $matkul, $data, $regularItems, $sheetItems, $barangMap, $kelasDipilih, $jumlahMahasiswa): string {
             $id = $this->generateNextPengajuanId();
+            $attachData = [];
+            $sheetNotes = [];
+
+            foreach ($regularItems as $kodeBarang => $perMhs) {
+                $totalDiminta = (int) ceil(round($perMhs * $jumlahMahasiswa, 6));
+                $attachData[$kodeBarang] = ['jumlah_diminta' => max(1, $totalDiminta)];
+            }
+
+            foreach ($sheetItems as $kodeBarang => $sheetData) {
+                $barang = $barangMap->get($kodeBarang);
+                $panjang = $sheetData['panjang'];
+                $lebar = $sheetData['lebar'];
+                $spec = $sheetData['spec'];
+                $unit = $spec['unit'];
+
+                $totalLuas = ($panjang * $lebar) * $jumlahMahasiswa;
+                $luasLembar = $spec['area'];
+
+                $totalLembar = $luasLembar > 0
+                    ? (int) ceil(round($totalLuas / $luasLembar, 6))
+                    : 1;
+
+                $attachData[$kodeBarang] = ['jumlah_diminta' => max(1, $totalLembar)];
+
+                $pFmt = $this->formatNumber($panjang);
+                $lFmt = $this->formatNumber($lebar);
+                $sheetNotes[] = "{$barang->nama} ({$kodeBarang}): {$pFmt} × {$lFmt} {$unit}/mhs × {$jumlahMahasiswa} mhs = {$totalLembar} {$barang->satuan}";
+            }
+
             $catatanText = filled($data['catatan'] ?? null) ? trim($data['catatan']) : '';
             $catatanFinal = $catatanText !== ''
                 ? "[Usulan RPS Koordinator MK]: {$catatanText}"
                 : '[Usulan RPS Koordinator MK]';
+
+            if (! empty($sheetNotes)) {
+                $catatanFinal .= "\n[Rincian Ukuran Lembar]: " . implode('; ', $sheetNotes);
+            }
+
+            $onlyOneRegular = $regularItems->count() === 1 && $sheetItems->isEmpty();
+            $firstKode = $onlyOneRegular
+                ? $regularItems->keys()->first()
+                : ($sheetItems->count() === 1 && $regularItems->isEmpty() ? $sheetItems->keys()->first() : null);
 
             $pengajuan = PengajuanDosen::create([
                 'id_pengajuan_dosen' => $id,
@@ -243,14 +365,14 @@ class KoorController extends Controller
                 'id_pengajuan_plp' => null,
                 'tanggal_pengajuan' => now()->toDateString(),
                 'jenis_pengajuan' => 'usulan_2smt',
-                'kelas' => filled($data['kelas'] ?? null) ? trim($data['kelas']) : 'Semua Kelas',
+                'kelas' => $kelasDipilih,
                 'sub_praktikum' => filled($data['sub_praktikum'] ?? null)
                     ? trim($data['sub_praktikum'])
                     : ($matkul->jobsheet ?: $matkul->nama),
                 'lab' => $matkul->lab ?: ($dosen->lab ?: UiHelper::DEFAULT_LAB),
-                'ukuran_pcs' => isset($data['ukuran_pcs']) && $data['ukuran_pcs'] !== '' ? (float) $data['ukuran_pcs'] : null,
-                'ukuran_per_mhs' => isset($data['ukuran_per_mhs']) && $data['ukuran_per_mhs'] !== '' ? (float) $data['ukuran_per_mhs'] : null,
-                'jml_mhs' => isset($data['jml_mhs']) && $data['jml_mhs'] !== '' ? (int) $data['jml_mhs'] : null,
+                'ukuran_pcs' => $firstKode ? $barangMap->get($firstKode)?->ukuran_pcs : null,
+                'ukuran_per_mhs' => $onlyOneRegular ? (float) $regularItems->first() : null,
+                'jml_mhs' => $jumlahMahasiswa,
                 'status' => 'menunggu',
                 'keputusan' => null,
                 'alasan_ditolak' => null,
@@ -258,10 +380,6 @@ class KoorController extends Controller
                 'catatan' => $catatanFinal,
             ]);
 
-            $attachData = [];
-            foreach ($selectedItems as $kodeBarang => $jumlah) {
-                $attachData[$kodeBarang] = ['jumlah_diminta' => $jumlah];
-            }
             $pengajuan->barangs()->attach($attachData);
 
             return $id;
@@ -269,7 +387,7 @@ class KoorController extends Controller
 
         return redirect()
             ->route('koor.usulan', ['tab' => 'riwayat'])
-            ->with('ok', "Usulan kebutuhan RPS ({$pengajuanId}) untuk {$matkul->kode} berhasil dikirim ke PLP.");
+            ->with('ok', "Usulan kebutuhan RPS ({$pengajuanId}) untuk {$matkul->kode} ({$kelasDipilih}, {$jumlahMahasiswa} mhs) berhasil dikirim ke PLP.");
     }
 
     /**
@@ -379,6 +497,44 @@ class KoorController extends Controller
         }
 
         return ['label' => 'Disetujui PLP (Menunggu Pengadaan)', 'chip' => 'warn', 'group' => 'proses'];
+    }
+
+    private function isSheetUnit(?string $satuan): bool
+    {
+        return strtolower(trim((string) $satuan)) === 'lembar';
+    }
+
+    /**
+     * Mengambil dimensi P x L standar per 1 lembar dari kolom `ukuran` (mis. "1200 × 2400 mm").
+     *
+     * @return array{panjang:float,lebar:float,area:float,unit:string}
+     */
+    private function parseSheetSpec(?string $ukuran): array
+    {
+        if ($ukuran && preg_match('/(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?/u', $ukuran, $m)) {
+            $panjang = (float) str_replace(',', '.', $m[1]);
+            $lebar = (float) str_replace(',', '.', $m[2]);
+            $unit = isset($m[3]) && $m[3] !== '' ? strtolower($m[3]) : 'mm';
+
+            return [
+                'panjang' => $panjang,
+                'lebar' => $lebar,
+                'area' => $panjang * $lebar,
+                'unit' => $unit,
+            ];
+        }
+
+        return [
+            'panjang' => 0.0,
+            'lebar' => 0.0,
+            'area' => 0.0,
+            'unit' => 'mm',
+        ];
+    }
+
+    private function formatNumber(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
     }
 
     private function generateNextPengajuanId(): string

@@ -12,12 +12,7 @@
 
     <div class="login-card">
         <div class="login-brand">
-            <svg class="brand-gear" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
-                <path d="M18 3.5l2.2 3.1a11.5 11.5 0 0 1 3.7 1.5l3.6-.9 2.2 3.8-2.5 2.8c.4 1.2.6 2.5.6 3.8l3.2 2-1.4 4.1-3.8-.3a11.5 11.5 0 0 1-2.6 3l.4 3.7-4.1 1.4-2.1-3.1a11.5 11.5 0 0 1-4-.2l-2.4 2.9-3.9-1.8.8-3.6a11.5 11.5 0 0 1-2.4-3.1l-3.7.1L2.7 18l3.1-2.1" fill="#1B3B82"/>
-                <path d="M5.8 15.9a11.5 11.5 0 0 1 1.6-3.7l-1.1-3.6 3.6-2.4 2.9 2.4a11.5 11.5 0 0 1 3.8-.7l1.4-3.4h4.2l.8 3.6-8.9 8.9z" fill="#F97316"/>
-                <circle cx="18" cy="18" r="6.8" fill="#FFFFFF"/>
-                <path d="M12.2 15.5l9.5-5.5 2.2 2.2-9.5 5.5z" fill="#F97316"/>
-            </svg>
+            <img src="{{ asset('images/logo-polban.png') }}" alt="Logo POLBAN" class="brand-logo">
             <span>Jurusan Teknik Mesin POLBAN</span>
         </div>
 

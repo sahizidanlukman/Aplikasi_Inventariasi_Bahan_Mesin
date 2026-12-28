@@ -41,20 +41,15 @@
                 $st = $item['status'];
             @endphp
             <div class="box" style="margin-bottom:16px">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-                    <div>
-                        <h3 style="margin:0 0 2px">
-                            {{ $mk->kode }} &mdash; {{ $mk->nama }}
-                            <span class="chip {{ $st['chip'] }}" style="margin-left:6px">{{ $st['label'] }}</span>
-                        </h3>
-                        <small class="muted">
-                            {{ $mk->prodi }} &middot; Smt {{ $mk->semester }} &middot;
-                            Pengampu: {{ $mk->dosens->map(fn ($d) => $d->user?->nama ?? $d->nip)->implode(', ') ?: '-' }}
-                        </small>
-                    </div>
-                    <a class="btn" style="padding:7px 12px;font-size:12.5px" href="{{ route('koor.usulan', ['matkul' => $mk->kode]) }}">
-                        + Usulkan Bahan
-                    </a>
+                <div style="margin-bottom:12px">
+                    <h3 style="margin:0 0 2px">
+                        {{ $mk->kode }} &mdash; {{ $mk->nama }}
+                        <span class="chip {{ $st['chip'] }}" style="margin-left:6px">{{ $st['label'] }}</span>
+                    </h3>
+                    <small class="muted">
+                        {{ $mk->prodi }} &middot; Smt {{ $mk->semester }} &middot;
+                        Pengampu: {{ $mk->dosens->map(fn ($d) => $d->user?->nama ?? $d->nip)->implode(', ') ?: '-' }}
+                    </small>
                 </div>
 
                 {{-- RPS / JOBSHEET RINGKAS --}}

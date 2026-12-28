@@ -140,6 +140,14 @@ main textarea:focus {
     margin-bottom: 18px;
 }
 
+.brand-logo {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+}
+
 .login-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
