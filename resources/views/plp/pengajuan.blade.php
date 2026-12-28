@@ -40,14 +40,6 @@
                    placeholder="Kode atau nama bahan...">
         </div>
         <div>
-            <label for="filterKandidat">Status Kandidat</label>
-            <select id="filterKandidat" name="status_kandidat">
-                <option value="">Semua Kandidat</option>
-                <option value="perlu_ajukan" @selected(($filter['status_kandidat'] ?? '') === 'perlu_ajukan')>Perlu Diajukan</option>
-                <option value="mencukupi" @selected(($filter['status_kandidat'] ?? '') === 'mencukupi')>Mencukupi</option>
-            </select>
-        </div>
-        <div>
             <label for="filterRiwayat">Status Riwayat</label>
             <select id="filterRiwayat" name="status_riwayat">
                 <option value="">Semua Riwayat</option>
