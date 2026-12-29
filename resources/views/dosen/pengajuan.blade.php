@@ -186,7 +186,7 @@
                             @endif
                         </select>
 
-                        <label for="kelas">Kelas Praktikum (Data Akun Administrator) *</label>
+                        <label for="kelas">Kelas Praktikum *</label>
                         <select id="kelas" name="kelas" required {{ $kelasList->isEmpty() ? 'disabled' : '' }}>
                             @if($kelasList->isEmpty())
                                 <option value="">-- Belum ada kelas mahasiswa terdaftar --</option>
@@ -203,13 +203,8 @@
                         </select>
 
                         <div class="calc" style="margin-bottom:12px;font-size:12.5px">
-                            <div>
-                                <strong>Jumlah Mahasiswa Otomatis:</strong>
-                                <span id="autoJmlMhsText">-</span>
-                            </div>
-                            <div class="muted" style="margin-top:4px">
-                                Data jumlah mahasiswa diambil otomatis dari akun mahasiswa yang dibuat oleh <strong>Administrator</strong> (tidak perlu diinput manual).
-                            </div>
+                            <strong>Jumlah Mahasiswa Otomatis:</strong>
+                            <span id="autoJmlMhsText">-</span>
                         </div>
 
                         <label for="sub_praktikum">Sub Praktikum / Jobsheet</label>
